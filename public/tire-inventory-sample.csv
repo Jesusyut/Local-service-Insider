@@ -1,0 +1,13 @@
+sku,brand,model,size,condition,quantity,price,tread
+DEMO-001,Michelin,Touring tire example,225/65R17,new,8,185,
+DEMO-002,Goodyear,All-season tire example,225/65R17,used,4,65,7/32 in
+DEMO-003,Falken,All-season tire example,205/55R16,new,6,115,
+DEMO-004,Continental,Touring tire example,205/55R16,used,2,55,6/32 in
+DEMO-005,Bridgestone,SUV tire example,235/60R18,new,4,195,
+DEMO-006,Goodyear,SUV tire example,235/60R18,used,3,75,7/32 in
+DEMO-007,Michelin,Passenger tire example,215/60R16,new,8,145,
+DEMO-008,Hankook,Passenger tire example,215/60R16,used,4,60,6/32 in
+DEMO-009,Falken,Truck tire example,265/70R17,new,4,210,
+DEMO-010,Goodyear,Truck tire example,265/70R17,used,2,85,8/32 in
+DEMO-011,Continental,Performance tire example,245/40R19,new,0,220,
+DEMO-012,Hankook,All-season tire example,225/65R17,new,4,,
