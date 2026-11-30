@@ -1,13 +1,17 @@
-sku,brand,model,size,condition,quantity,price,tread
-DEMO-001,Michelin,Touring tire example,225/65R17,new,8,185,
-DEMO-002,Goodyear,All-season tire example,225/65R17,used,4,65,7/32 in
-DEMO-003,Falken,All-season tire example,205/55R16,new,6,115,
-DEMO-004,Continental,Touring tire example,205/55R16,used,2,55,6/32 in
-DEMO-005,Bridgestone,SUV tire example,235/60R18,new,4,195,
-DEMO-006,Goodyear,SUV tire example,235/60R18,used,3,75,7/32 in
-DEMO-007,Michelin,Passenger tire example,215/60R16,new,8,145,
-DEMO-008,Hankook,Passenger tire example,215/60R16,used,4,60,6/32 in
-DEMO-009,Falken,Truck tire example,265/70R17,new,4,210,
-DEMO-010,Goodyear,Truck tire example,265/70R17,used,2,85,8/32 in
-DEMO-011,Continental,Performance tire example,245/40R19,new,0,220,
-DEMO-012,Hankook,All-season tire example,225/65R17,new,4,,
+sku,brand,model,size,condition,quantity,price,tread,category,bolt_pattern,finish,vehicle_make,vehicle_model,year_from,year_to,image_url
+DEMO-001,Michelin,Touring tire example,225/65R17,new,8,185,,tire,,,Toyota,RAV4,2020,2024,
+DEMO-002,Goodyear,All-season tire example,225/65R17,used,4,65,7/32 in,tire,,,Toyota,RAV4,2020,2024,
+DEMO-003,Falken,All-season tire example,205/55R16,new,6,115,,tire,,,Honda,Civic,2020,2024,
+DEMO-004,Continental,Touring tire example,205/55R16,used,2,55,6/32 in,tire,,,Honda,Civic,2020,2024,
+DEMO-005,Bridgestone,SUV tire example,235/60R18,new,4,195,,tire,,,Honda,CR-V,2020,2024,
+DEMO-006,Goodyear,SUV tire example,235/60R18,used,3,75,7/32 in,tire,,,Honda,CR-V,2020,2024,
+DEMO-007,Michelin,Passenger tire example,215/60R16,new,8,145,,tire,,,Toyota,Camry,2020,2024,
+DEMO-008,Hankook,Passenger tire example,215/60R16,used,4,60,6/32 in,tire,,,Toyota,Camry,2020,2024,
+DEMO-009,Falken,Truck tire example,265/70R17,new,4,210,,tire,,,Ford,F-150,2020,2024,
+DEMO-010,Goodyear,Truck tire example,265/70R17,used,2,85,8/32 in,tire,,,Ford,F-150,2020,2024,
+DEMO-011,Continental,Performance tire example,245/40R19,new,0,220,,tire,,,Toyota,Camry,2020,2024,
+DEMO-012,Hankook,All-season tire example,225/65R17,new,4,,,tire,,,Toyota,RAV4,2020,2024,
+DEMO-W01,Sample wheels,Split-spoke alloy rim,17x7.5,new,4,175,,wheel,5x114.3,Gloss black,Toyota,RAV4,2020,2024,
+DEMO-W02,Sample wheels,Multi-spoke alloy rim,18x8,new,4,195,,wheel,5x114.3,Machine finish,Toyota,Camry,2020,2024,
+DEMO-W03,Sample wheels,Five-spoke alloy rim,17x7.5,used,2,95,,wheel,5x114.3,Silver,Honda,Civic,2020,2024,
+DEMO-W04,Sample wheels,Truck alloy rim,18x9,new,4,225,,wheel,6x135,Satin black,Ford,F-150,2020,2024,
