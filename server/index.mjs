@@ -1,3 +1,5 @@
+import {isArchived,archiveTarget,archiveHTML,legacyPosts} from './funnel-archive.mjs';
+import {startYard} from './yard-runtime.mjs';
 import {loadTireInventory} from './tire-inventory.mjs';
 import http from 'node:http';
 import {renderSearchPage,seoPath,siteOrigin} from './seo.mjs';
@@ -62,11 +64,22 @@ const cache=new Map();
 async function vehicleData(url){const hit=cache.get(url);if(hit&&hit.until>Date.now())return hit.data;const r=await fetch('https://vpic.nhtsa.dot.gov/api/vehicles/'+url,{signal:AbortSignal.timeout(12000)});if(!r.ok)fail('Vehicle lookup is temporarily unavailable. You can type your vehicle below.',502);const data=(await r.json()).Results;cache.set(url,{data,until:Date.now()+86400000});return data;}
 await init();
 await publicCatalog();
+const yardApp=process.env.DATABASE_URL?await startYard({secret}):null;
 const server=http.createServer(async(req,res)=>{try{
  res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');res.setHeader('X-Frame-Options','DENY');
  res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://connect.facebook.net; style-src 'self'; img-src 'self' data: https://www.facebook.com; frame-src https://challenges.cloudflare.com; connect-src 'self' https://www.facebook.com https://challenges.cloudflare.com; base-uri 'self'; form-action 'self'");
  const url=new URL(req.url,'http://localhost'),path=url.pathname;
  if(!['GET','HEAD'].includes(req.method)){const origin=req.headers.origin;if(origin&&origin!==`http://${req.headers.host}`&&origin!==`https://${req.headers.host}`&&origin!==process.env.PUBLIC_URL)fail('Invalid request origin',403);}
+ if(path.startsWith('/yard-api/')){if(!yardApp)return json(res,{error:'Yard API requires Postgres.'},503);req.url=req.url.slice('/yard-api'.length);return yardApp(req,res);}
+ if(isArchived()&&req.method==='POST'&&legacyPosts.has(path))return json(res,{error:'This funnel is archived and no longer accepts new submissions.'},410);
+ if(isArchived()&&['GET','HEAD'].includes(req.method)){
+  if(path==='/archive/car-care'||path==='/archive/starlight'){const html=await archiveHTML(path.endsWith('starlight')?'starlight':'car-care');res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','X-Robots-Tag':'noindex, nofollow'});return res.end(req.method==='HEAD'?undefined:html);}
+  const target=archiveTarget(path)||(path===seoPath?'/archive/car-care':null);if(target){res.writeHead(302,{Location:target,'Cache-Control':'no-store','X-Robots-Tag':'noindex'});return res.end();}
+  const staticFiles={'/':'turf/index.html','/turf/':'turf/index.html','/turf/index.html':'turf/index.html','/turf/book.html':'turf/book.html','/turf/thanks.html':'turf/thanks.html','/yard/privacy':'turf/privacy.html','/yard/terms':'turf/terms.html','/archive.css':'public/archive.css'};
+  const safeAsset=/^\/turf\/(?:css\/turf\.css|js\/(?:config|quiz|book|thanks)\.js)$/.test(path)?path.slice(1):null;
+  const file=staticFiles[path]||safeAsset;if(file){const data=await readFile(new URL('../'+file,import.meta.url));res.writeHead(200,{'Content-Type':file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html; charset=utf-8','Cache-Control':'no-cache'});return res.end(req.method==='HEAD'?undefined:data);}
+  if(path==='/sitemap.xml'){res.writeHead(200,{'Content-Type':'application/xml'});return res.end('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+siteOrigin()+'/</loc></url></urlset>');}
+ }
  if(path==='/healthz'){await query('SELECT 1');return json(res,{ok:true});}
  if(process.env.MAINTENANCE_MODE==='true'){res.setHeader('Retry-After','120');return json(res,{error:'We are updating the price checker. Please try again shortly.'},503);}
  if(path==='/api/p-street-inventory'&&req.method==='GET'){rate(req,'tire-inventory',60);try{return json(res,await loadTireInventory(url.searchParams.get('sheet')||process.env.PSTREET_INVENTORY_CSV_URL||''));}catch{return json(res,{error:'Unable to load inventory. Check the published CSV link and required columns.'},400);}}
@@ -133,7 +146,7 @@ const server=http.createServer(async(req,res)=>{try{
  // Starlit Interiors on its own domain (STARLIGHT_HOST): root serves the store, nothing gets indexed.
  const starlitHost=process.env.STARLIGHT_HOST&&(req.headers.host||'').split(':')[0].toLowerCase()===process.env.STARLIGHT_HOST.toLowerCase();
  if(starlitHost&&path==='/robots.txt'){res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8'});return res.end('User-agent: *\nDisallow: /\n');}
- if(starlitHost&&path==='/'){const html=await readFile(new URL('../public/starlight.html',import.meta.url));res.writeHead(200,{'Content-Type':'text/html','Cache-Control':'no-cache','X-Robots-Tag':'noindex'});return res.end(html);}
+ if(starlitHost&&path==='/'&&!isArchived()){const html=await readFile(new URL('../public/starlight.html',import.meta.url));res.writeHead(200,{'Content-Type':'text/html','Cache-Control':'no-cache','X-Robots-Tag':'noindex'});return res.end(html);}
  // Short personal Starlit link from a lead id (first 8+ hex chars): /q/3bb09784
  const q=path.match(/^\/q\/([0-9a-f]{8}[0-9a-f-]{0,28})$/i);
  if(q){const row=(await query("SELECT s.first_name,s.email,i.phone,i.vehicle_year,i.make,i.model,i.desired_date,r.preferred_time FROM intake_leads i JOIN subscribers s ON s.id=i.subscriber_id LEFT JOIN intake_quote_requests r ON r.intake_id=i.id WHERE i.id LIKE $1 ORDER BY i.created_at DESC LIMIT 1",[q[1].toLowerCase()+'%'])).rows[0];
@@ -147,14 +160,14 @@ const server=http.createServer(async(req,res)=>{try{
  }catch(e){if(!e.status)console.error('Request failed:',e.code||e.name);json(res,{error:e.status?e.message:'Something went wrong. Please try again.'},e.status||500);}});
 server.listen(Number(process.env.PORT||3000),'0.0.0.0',()=>console.log(`Local Car Care ready at http://localhost:${process.env.PORT||3000}`));
 // One-off sends: STARLIT_SEND="email|Name|$2,000;email2|Name2|$1,600" queues template STARLIT_TEMPLATE_ID once per email (outbox id dedupes across deploys).
-if(process.env.STARLIT_SEND&&process.env.STARLIT_TEMPLATE_ID)(async()=>{for(const entry of process.env.STARLIT_SEND.split(';')){const [email,name,high]=entry.split('|').map(x=>(x||'').trim());if(!/^\S+@\S+$/.test(email))continue;await enqueue('brevo-template',{templateId:Number(process.env.STARLIT_TEMPLATE_ID),email,name,params:{NAME:name,...(high?{HIGH:high}:{})},sender:{name:'Caesar at Local Car Care',email:process.env.BREVO_SENDER_EMAIL||'us@localserviceinsider.com'}},'starlit-send2-'+email.toLowerCase());}const {rows}=await query("SELECT * FROM outbox WHERE kind='brevo-template' AND status='pending' AND id LIKE 'starlit-send2-%'");for(const j of rows){try{await deliver(j);await query("UPDATE outbox SET status='sent',last_error=NULL WHERE id=$1",[j.id]);console.log('Starlit sent:',j.id);}catch(e){await query('UPDATE outbox SET attempts=attempts+1,last_error=$1 WHERE id=$2',[e.message,j.id]);console.error('Starlit send error:',j.id,e.message);}}})().catch(e=>console.error('Starlit send failed:',e.message));
+if(!isArchived()&&process.env.STARLIT_SEND&&process.env.STARLIT_TEMPLATE_ID)(async()=>{for(const entry of process.env.STARLIT_SEND.split(';')){const [email,name,high]=entry.split('|').map(x=>(x||'').trim());if(!/^\S+@\S+$/.test(email))continue;await enqueue('brevo-template',{templateId:Number(process.env.STARLIT_TEMPLATE_ID),email,name,params:{NAME:name,...(high?{HIGH:high}:{})},sender:{name:'Caesar at Local Car Care',email:process.env.BREVO_SENDER_EMAIL||'us@localserviceinsider.com'}},'starlit-send2-'+email.toLowerCase());}const {rows}=await query("SELECT * FROM outbox WHERE kind='brevo-template' AND status='pending' AND id LIKE 'starlit-send2-%'");for(const j of rows){try{await deliver(j);await query("UPDATE outbox SET status='sent',last_error=NULL WHERE id=$1",[j.id]);console.log('Starlit sent:',j.id);}catch(e){await query('UPDATE outbox SET attempts=attempts+1,last_error=$1 WHERE id=$2',[e.message,j.id]);console.error('Starlit send error:',j.id,e.message);}}})().catch(e=>console.error('Starlit send failed:',e.message));
 // Starlit sequence: check for due emails every 5 minutes. People in STARLIT_SEND already got the quote email, so they join at step 2.
-if(process.env.NODE_ENV!=='test'){
+if(!isArchived()&&process.env.NODE_ENV!=='test'){
  (async()=>{for(const entry of (process.env.STARLIT_SEND||'').split(';')){const [email,name]=entry.split('|').map(x=>(x||'').trim());if(!/^\S+@\S+$/.test(email))continue;const lead=(await query('SELECT i.id FROM intake_leads i JOIN subscribers s ON s.id=i.subscriber_id WHERE lower(s.email)=$1 ORDER BY i.created_at DESC LIMIT 1',[email.toLowerCase()])).rows[0];await enrollStarlit(query,{email,firstName:name,requestId:lead?.id||null,fromStep:2,start:new Date(Date.parse('2026-11-15T02:37:00Z'))});}})().catch(e=>console.error('Starlit enroll failed:',e.message));
  rescheduleStarlit().then(n=>n&&console.log('Starlit rescheduled:',n)).catch(e=>console.error('Starlit reschedule failed:',e.message));
  setTimeout(()=>tickStarlit().catch(e=>console.error('Starlit tick failed:',e.message)),20000);
  setInterval(()=>tickStarlit().catch(e=>console.error('Starlit tick failed:',e.message)),300000);
 }
-if(process.env.NODE_ENV!=='test')ensureStarlitTemplate().then(r=>console.log('Brevo Starlit template:',r)).catch(e=>console.error('Brevo Starlit template failed:',e.message));
+if(!isArchived()&&process.env.NODE_ENV!=='test')ensureStarlitTemplate().then(r=>console.log('Brevo Starlit template:',r)).catch(e=>console.error('Brevo Starlit template failed:',e.message));
 if(process.env.MAINTENANCE_MODE!=='true')setInterval(()=>void drain().catch(()=>console.error('Delivery queue error')),60000).unref();
 process.on('SIGTERM',()=>server.close(()=>process.exit(0)));

@@ -1,3 +1,4 @@
+import {isArchived} from './funnel-archive.mjs';
 import {createHash,randomUUID} from 'node:crypto';
 import {query} from './db.mjs';
 import {syncBrevoContact} from './brevo.mjs';
@@ -37,5 +38,5 @@ export async function deliver(job){const p=JSON.parse(job.payload);
  }else throw new Error('Unknown outbox job kind: '+job.kind);
 }
 let busy=false;
-export async function drain(){if(busy)return;busy=true;try{const {rows}=await query("SELECT * FROM outbox WHERE status='pending' AND attempts<6 ORDER BY created_at LIMIT 15");for(const j of rows){try{await deliver(j);await query("UPDATE outbox SET status='sent',last_error=NULL WHERE id=$1",[j.id]);}catch(e){await query('UPDATE outbox SET attempts=attempts+1,last_error=$1 WHERE id=$2',[e.message,j.id]);}}}finally{busy=false;}}
+export async function drain(){if(busy)return;busy=true;try{const {rows}=await query("SELECT * FROM outbox WHERE status='pending' AND attempts<6"+(isArchived()?" AND kind NOT IN ('newsletter','brevo-template')":"")+" ORDER BY created_at LIMIT 15");for(const j of rows){try{await deliver(j);await query("UPDATE outbox SET status='sent',last_error=NULL WHERE id=$1",[j.id]);}catch(e){await query('UPDATE outbox SET attempts=attempts+1,last_error=$1 WHERE id=$2',[e.message,j.id]);}}}finally{busy=false;}}
 export async function meta(name,id,source,user={}){if(!process.env.META_PIXEL_ID)return;await enqueue('meta',{event_name:name,event_id:id,event_time:Math.floor(Date.now()/1000),action_source:'website',event_source_url:source,user_data:user});}

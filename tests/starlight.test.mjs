@@ -1,8 +1,9 @@
+const handles=[];
 import test,{before,after} from 'node:test';import assert from 'node:assert/strict';import {spawn} from 'node:child_process';import {mkdtemp,rm} from 'node:fs/promises';import {tmpdir} from 'node:os';import {join} from 'node:path';import {randomUUID} from 'node:crypto';
 let proc,dir;const base='http://127.0.0.1:3196';
 const api=async(path,data)=>{const r=await fetch(base+path,{method:data?'POST':'GET',headers:data?{'Content-Type':'application/json'}:{},body:data?JSON.stringify(data):undefined});return {status:r.status,data:await r.json()};};
 before(async()=>{dir=await mkdtemp(join(tmpdir(),'starlight-test-'));proc=spawn(process.execPath,['server/index.mjs'],{env:{...process.env,NODE_ENV:'test',DATABASE_URL:'',PORT:'3196',ADMIN_PASSWORD:'x',META_PIXEL_ID:'',META_ACCESS_TOKEN:'',TURNSTILE_SECRET_KEY:'',RESEND_API_KEY:'',EMAIL_FROM:'',BEEHIIV_API_KEY:'',SQLITE_PATH:join(dir,'t.db'),STRIPE_WEBHOOK_SECRET:'whsec_test',PUBLIC_URL:'https://localserviceinsider.com'},stdio:'ignore'});for(let i=0;i<60;i++){try{if((await fetch(base+'/healthz')).ok)return;}catch{}await new Promise(r=>setTimeout(r,100));}throw Error('server did not start');});
-after(async()=>{if(proc&&proc.exitCode===null){await new Promise(r=>{proc.once('exit',r);proc.kill();});}await rm(dir,{recursive:true,force:true,maxRetries:5,retryDelay:100});});
+after(async()=>{for(const db of handles)db.close();if(proc&&proc.exitCode===null){await new Promise(r=>{proc.once('exit',r);proc.kill();});}await rm(dir,{recursive:true,force:true,maxRetries:5,retryDelay:100});});
 const tomorrow=()=>{const d=new Date(new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles'}).format(new Date())+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+1);return d.toISOString().slice(0,10);};
 test('starlight store page and config are served',async()=>{
  const r=await fetch(base+'/starlit');assert.equal(r.status,200);const html=await r.text();
@@ -24,7 +25,7 @@ test('order totals are computed on the server, validated, and retries do not dup
  const ok=await api('/api/starlight-order',body);assert.equal(ok.status,200);
  assert.equal(ok.data.total,1550+295+495);assert.equal(ok.data.deposit,250);assert.equal(ok.data.balance,2340-250);assert.equal(ok.data.checkoutUrl,'');
  assert.equal((await api('/api/starlight-order',body)).status,200);
- const {DatabaseSync}=await import('node:sqlite'),db=new DatabaseSync(join(dir,'t.db'));
+ const {DatabaseSync}=await import('node:sqlite'),db=new DatabaseSync(join(dir,'t.db'));handles.push(db);
  const o=db.prepare('SELECT * FROM starlight_orders WHERE id=?').get(body.id);assert.equal(o.total,2340);assert.equal(o.stars,750);assert.equal(o.phone,'6195550134');assert.equal(o.status,'awaiting-deposit');
  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM outbox WHERE id=?').get('telegram-starlight-'+body.id).n,1);
  assert.equal(db.prepare('SELECT desired_date FROM starlight_orders WHERE id=?').get(flex.data.id).desired_date,'flexible');assert.equal(db.prepare("SELECT COUNT(*) AS n FROM outbox WHERE id LIKE 'newsletter-starlight-%'").get().n,0);assert.equal(db.prepare('SELECT COUNT(*) AS n FROM subscribers WHERE email=?').get('antoni@example.test').n,0);

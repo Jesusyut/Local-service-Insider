@@ -1,5 +1,6 @@
 const clean=v=>String(v??'').replace(/[\r\n\x00-\x1f]/g,' ').trim().slice(0,500);
 export function telegramText(lead){
+ if(lead.funnel==='yard'){const fields={Event:lead.stage,Request:lead.id,Name:lead.firstName,Email:lead.email,Phone:lead.phone,ZIP:lead.zip,'Yard size':lead.yardSize,'Current surface':lead.surface,Project:lead.project,Timeline:lead.timeline,Notes:lead.notes,Area:lead.area,Campaign:lead.campaign};return ['Local Insider yard lead',...Object.entries(fields).filter(([,v])=>v!==undefined&&v!==null&&v!=='').map(([k,v])=>k+': '+clean(v))].join('\n');}
  const range=lead.range,low=Number(range?.low),high=Number(range?.high),typical=Number(range?.typical);
  const digits=lead.serviceId==='smog'||lead.option?.startsWith('smog:')||lead.service==='Smog check'?2:0;
  const money=v=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:digits,maximumFractionDigits:digits}).format(v);
