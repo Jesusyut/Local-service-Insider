@@ -70,7 +70,7 @@ const server=http.createServer(async(req,res)=>{try{
  res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://connect.facebook.net; style-src 'self'; img-src 'self' data: https://www.facebook.com; frame-src https://challenges.cloudflare.com; connect-src 'self' https://www.facebook.com https://challenges.cloudflare.com; base-uri 'self'; form-action 'self'");
  const url=new URL(req.url,'http://localhost'),path=url.pathname;
  if(!['GET','HEAD'].includes(req.method)){const origin=req.headers.origin;if(origin&&origin!==`http://${req.headers.host}`&&origin!==`https://${req.headers.host}`&&origin!==process.env.PUBLIC_URL)fail('Invalid request origin',403);}
- if(path.startsWith('/yard-api/')){if(!yardApp)return json(res,{error:'Yard API requires Postgres.'},503);req.url=req.url.slice('/yard-api'.length);return yardApp(req,res);}
+ if(path.startsWith('/yard-api/')){if(!yardApp)return json(res,{error:'Yard API requires Postgres.'},503);req.originalUrl=req.url;req.url=req.url.slice('/yard-api'.length);return yardApp(req,res);}
  if(isArchived()&&req.method==='POST'&&legacyPosts.has(path))return json(res,{error:'This funnel is archived and no longer accepts new submissions.'},410);
  if(isArchived()&&['GET','HEAD'].includes(req.method)){
   if(path==='/archive/car-care'||path==='/archive/starlight'){const html=await archiveHTML(path.endsWith('starlight')?'starlight':'car-care');res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','X-Robots-Tag':'noindex, nofollow'});return res.end(req.method==='HEAD'?undefined:html);}
