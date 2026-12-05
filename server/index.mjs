@@ -84,6 +84,17 @@ const server=http.createServer(async(req,res)=>{try{
  if(process.env.MAINTENANCE_MODE==='true'){res.setHeader('Retry-After','120');return json(res,{error:'We are updating the price checker. Please try again shortly.'},503);}
  if(path==='/api/p-street-inventory'&&req.method==='GET'){rate(req,'tire-inventory',60);try{return json(res,await loadTireInventory(url.searchParams.get('sheet')||process.env.PSTREET_INVENTORY_CSV_URL||''));}catch{return json(res,{error:'Unable to load inventory. Check the published CSV link and required columns.'},400);}}
  if(path==='/tire-inventory-sample.csv'&&req.method==='GET'){const csv=await readFile(new URL('../public/tire-inventory-sample.csv',import.meta.url));res.writeHead(200,{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="tire-inventory-sample.csv"','Cache-Control':'no-cache'});return res.end(csv);}
+ if(path==='/realads' || path==='/realads/'){
+  const page = await readFile(new URL('../public/realads/index.html',import.meta.url));
+  res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline' https://app.cal.com https://connect.facebook.net; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://www.facebook.com; frame-src https://cal.com https://app.cal.com; connect-src https://www.facebook.com https://cal.com https://app.cal.com; base-uri 'none'; form-action 'none'");
+  res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});
+  return res.end(req.method==='HEAD'?undefined:page);
+ }
+ if(/^\/realads\/img\/(gb[123]|ryan)\.jpg$/.test(path)){
+  const image = await readFile(new URL('../public'+path,import.meta.url));
+  res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'public, max-age=86400'});
+  return res.end(req.method==='HEAD'?undefined:image);
+ }
  if(path==='/api/config')return json(res,{localToday:localToday(),...(await publicCatalog()),copy,drivers,newsletterConsent,leadConsent,turnstileSiteKey:spamCheck.siteKey,metaPixelId:process.env.META_PIXEL_ID||'',yearMax:new Date().getFullYear()+1});
  if(path==='/api/starlight')return json(res,{...starlightConfig(),turnstileSiteKey:spamCheck.siteKey,metaPixelId:process.env.META_PIXEL_ID||''});
  if(path==='/api/starlight-code'){rate(req,'starlight-code',30);const c=findCode(url.searchParams.get('code'));return c?json(res,c):json(res,{error:'That code isn’t valid.'},404);}
