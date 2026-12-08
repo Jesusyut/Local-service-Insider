@@ -107,6 +107,14 @@ const server=http.createServer(async(req,res)=>{try{
   res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});
   return res.end(req.method==='HEAD'?undefined:page);
  }
+ if((path==='/realads2'||path==='/realads2/')&&['GET','HEAD'].includes(req.method)){
+  const template=await readFile(new URL('../public/realads/card.html',import.meta.url),'utf8');
+  const page=template.replace('<!-- REALADS_CARD_CHECKOUT -->',realAdsHasStandardCheckout ?
+   '<a href="/realads/checkout">Pay $297 online</a>' : '');
+  res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline' https://connect.facebook.net; style-src 'unsafe-inline'; img-src 'self' https://www.facebook.com; connect-src https://www.facebook.com; base-uri 'none'; form-action 'none'");
+  res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});
+  return res.end(req.method==='HEAD'?undefined:page);
+ }
  if(path==='/realads/checkout'&&['GET','HEAD'].includes(req.method)){
   if(!realAdsHasStandardCheckout)fail('Checkout is unavailable',404);
   res.writeHead(303,{'Location':realAdsStandardCheckout.href,'Cache-Control':'no-store'});
