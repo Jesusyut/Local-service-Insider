@@ -1,0 +1,28 @@
+.visitor-privacy {
+  position: fixed;
+  z-index: 20;
+  right: 1rem;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  width: min(24rem, calc(100% - 2rem));
+  padding: .85rem 1rem;
+  background: #fff;
+  color: #202423;
+  border: 1px solid #b9bdba;
+  border-radius: .6rem;
+  box-shadow: 0 2px 18px #17201b30;
+  font: 400 .875rem/1.4 system-ui, sans-serif;
+}
+.visitor-privacy p { margin: 0 0 .65rem; }
+.visitor-privacy a { color: #73351b; text-decoration: underline; }
+.visitor-privacy div { display: flex; justify-content: flex-end; gap: .5rem; }
+.visitor-privacy button, #visitor-privacy-settings button {
+  min-height: 44px;
+  padding: .45rem .8rem;
+  border: 1px solid #5b615e;
+  border-radius: .3rem;
+  background: #fff;
+  color: #202423;
+  font: inherit;
+  cursor: pointer;
+}
+.visitor-privacy button[data-visitor-choice="allow"] { background: #25342b; color: white; }

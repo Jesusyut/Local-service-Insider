@@ -1,3 +1,4 @@
+import {dataMoonPage} from './datamoon.mjs';
 import {realAdsBooking,realAdsConversion,realAdsEmail,realAdsNewsletterReady,realAdsPayment,realAdsSignupKey,verifyRealAdsCal,verifyRealAdsStripe} from './realads.mjs';
 import {isArchived,archiveTarget,archiveHTML,legacyPosts} from './funnel-archive.mjs';
 import {startYard} from './yard-runtime.mjs';
@@ -87,14 +88,19 @@ const server=http.createServer(async(req,res)=>{try{
  res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://connect.facebook.net; style-src 'self'; img-src 'self' data: https://www.facebook.com; frame-src https://challenges.cloudflare.com; connect-src 'self' https://www.facebook.com https://challenges.cloudflare.com; base-uri 'self'; form-action 'self'");
  const url=new URL(req.url,'http://localhost'),path=url.pathname;
  if(!['GET','HEAD'].includes(req.method)){const origin=req.headers.origin;if(origin&&origin!==`http://${req.headers.host}`&&origin!==`https://${req.headers.host}`&&origin!==process.env.PUBLIC_URL)fail('Invalid request origin',403);}
+ if(['GET','HEAD'].includes(req.method)&&['/visitor-privacy.js','/visitor-privacy.css'].includes(path)){
+  const asset=await readFile(new URL('../public'+path,import.meta.url));
+  res.writeHead(200,{'Content-Type':path.endsWith('.js')?'text/javascript':'text/css','Cache-Control':'no-cache'});
+  return res.end(req.method==='HEAD'?undefined:asset);
+ }
  if(path.startsWith('/yard-api/')){if(!yardApp)return json(res,{error:'Yard API requires Postgres.'},503);req.originalUrl=req.url;req.url=req.url.slice('/yard-api'.length);return yardApp(req,res);}
  if(isArchived()&&req.method==='POST'&&legacyPosts.has(path))return json(res,{error:'This funnel is archived and no longer accepts new submissions.'},410);
  if(isArchived()&&['GET','HEAD'].includes(req.method)){
-  if(path==='/archive/car-care'||path==='/archive/starlight'){const html=await archiveHTML(path.endsWith('starlight')?'starlight':'car-care');res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','X-Robots-Tag':'noindex, nofollow'});return res.end(req.method==='HEAD'?undefined:html);}
+  if(path==='/archive/car-care'||path==='/archive/starlight'){const html=dataMoonPage(req,res,await archiveHTML(path.endsWith('starlight')?'starlight':'car-care'));res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','X-Robots-Tag':'noindex, nofollow'});return res.end(req.method==='HEAD'?undefined:html);}
   const target=archiveTarget(path)||(path===seoPath?'/archive/car-care':null);if(target){res.writeHead(302,{Location:target,'Cache-Control':'no-store','X-Robots-Tag':'noindex'});return res.end();}
   const staticFiles={'/':'turf/index.html','/turf/':'turf/index.html','/turf/index.html':'turf/index.html','/turf/book.html':'turf/book.html','/turf/thanks.html':'turf/thanks.html','/yard/privacy':'turf/privacy.html','/yard/terms':'turf/terms.html','/archive.css':'public/archive.css'};
   const safeAsset=/^\/turf\/(?:css\/turf\.css|js\/(?:config|quiz|book|thanks)\.js)$/.test(path)?path.slice(1):null;
-  const file=staticFiles[path]||safeAsset;if(file){const data=await readFile(new URL('../'+file,import.meta.url));res.writeHead(200,{'Content-Type':file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html; charset=utf-8','Cache-Control':'no-cache'});return res.end(req.method==='HEAD'?undefined:data);}
+  const file=staticFiles[path]||safeAsset;if(file){const raw=await readFile(new URL('../'+file,import.meta.url));const data=file.endsWith('.html')?dataMoonPage(req,res,raw):raw;res.writeHead(200,{'Content-Type':file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html; charset=utf-8','Cache-Control':'no-cache'});return res.end(req.method==='HEAD'?undefined:data);}
   if(path==='/sitemap.xml'){res.writeHead(200,{'Content-Type':'application/xml'});return res.end('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+siteOrigin()+'/</loc></url></urlset>');}
  }
  if(path==='/healthz'){await query('SELECT 1');return json(res,{ok:true});}
@@ -107,16 +113,18 @@ const server=http.createServer(async(req,res)=>{try{
   const page = signup.replaceAll('<!-- REALADS_STANDARD_CHECKOUT -->',realAdsHasStandardCheckout ?
    '<p class="fallback"><a href="/realads/checkout">Pay $297 online and get the booking link by email</a></p>' : '');
   res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline' https://app.cal.com https://connect.facebook.net; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://www.facebook.com; frame-src https://cal.com https://app.cal.com; connect-src 'self' https://www.facebook.com https://cal.com https://app.cal.com; base-uri 'none'; form-action 'none'");
+  const html=dataMoonPage(req,res,page);
   res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});
-  return res.end(req.method==='HEAD'?undefined:page);
+  return res.end(req.method==='HEAD'?undefined:html);
  }
  if((path==='/realads2'||path==='/realads2/')&&['GET','HEAD'].includes(req.method)){
   const template=await readFile(new URL('../public/realads/card.html',import.meta.url),'utf8');
   const page=template.replace('<!-- REALADS_CARD_CHECKOUT -->',realAdsHasCardCheckout ?
    '<a href="/realads2/checkout">Pay $497 online</a>' : '');
   res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline' https://connect.facebook.net; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https://www.facebook.com; connect-src https://www.facebook.com; base-uri 'none'; form-action 'none'");
+  const html=dataMoonPage(req,res,page);
   res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});
-  return res.end(req.method==='HEAD'?undefined:page);
+  return res.end(req.method==='HEAD'?undefined:html);
  }
  if(path==='/realads2/checkout'&&['GET','HEAD'].includes(req.method)){
   if(!realAdsHasCardCheckout)fail('Checkout is unavailable',404);
@@ -229,7 +237,7 @@ const server=http.createServer(async(req,res)=>{try{
   res.writeHead(200,{...head,'Content-Length':bytes.length});return res.end(bytes);}
  if(/^\/images\/(tint|detail|ceramic|body|starlight|oil|smog|lighting)\.webp$/.test(path)){const bytes=await readFile(new URL('../public'+path,import.meta.url));res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'public, max-age=86400'});return res.end(req.method==='HEAD'?undefined:bytes);}
  if(path===seoPath+'/'){res.writeHead(301,{Location:seoPath+url.search});return res.end();}
- if(path===seoPath){const html=renderSearchPage();res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});return res.end(req.method==='HEAD'?undefined:html);}
+ if(path===seoPath){const html=dataMoonPage(req,res,renderSearchPage());res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});return res.end(req.method==='HEAD'?undefined:html);}
  // Starlit Interiors on its own domain (STARLIGHT_HOST): root serves the store, nothing gets indexed.
  const starlitHost=process.env.STARLIGHT_HOST&&(req.headers.host||'').split(':')[0].toLowerCase()===process.env.STARLIGHT_HOST.toLowerCase();
  if(starlitHost&&path==='/robots.txt'){res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8'});return res.end('User-agent: *\nDisallow: /\n');}
@@ -243,7 +251,7 @@ const server=http.createServer(async(req,res)=>{try{
  if(path==='/robots.txt'){res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8'});return res.end(req.method==='HEAD'?undefined:'User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nSitemap: '+siteOrigin()+'/sitemap.xml\n');}
  if(path==='/sitemap.xml'){res.writeHead(200,{'Content-Type':'application/xml; charset=utf-8'});return res.end(req.method==='HEAD'?undefined:'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+siteOrigin()+seoPath+'</loc></url></urlset>');}
  if(path==='/pick'){res.writeHead(301,{Location:'/'+url.search,'Cache-Control':'no-cache'});return res.end();}
- const files={'/p-street-tires/shop':'tire-shop.html','/tire-shop.css':'tire-shop.css','/tire-shop.js':'tire-shop.js','/tire-catalog.js':'tire-catalog.js','/p-street-tires':'tire-shop.html','/p-street-tires.js':'p-street-tires.js','/p-street-tires.css':'p-street-tires.css','/images/p-street-front.jpg':'images/p-street-front.jpg','/images/p-street-shop.jpg':'images/p-street-shop.jpg','/images/p-street-wheels.jpg':'images/p-street-wheels.jpg','/images/tire-shop-demo.jpg':'images/tire-shop-demo.jpg','/checkout-template':'checkout-template.html','/checkout-template.js':'checkout-template.js','/checkout-template.css':'checkout-template.css','/':'index.html','/deals':'deals.html','/deals.js':'deals.js','/images/starlit-compare.jpg':'images/starlit-compare.jpg','/starlit':'starlight.html','/preview':'preview.html','/preview.js':'preview.js','/starlit/link':'starlit-link.html','/starlit-link.js':'starlit-link.js','/starlight.js':'starlight.js','/starlight.css':'starlight.css','/insider.css':'insider.css','/insider.js':'insider.js','/price-check':'price-check.html','/home.js':'home.js','/home.css':'home.css','/app.js':'app.js','/intake.js':'intake.js','/tracking.js':'tracking.js','/style.css':'style.css','/campaign.css':'campaign.css','/admin':'admin.html','/admin.js':'admin.js','/privacy':'privacy.html','/terms':'terms.html'};const file=files[path];if(!file)fail('Not found',404);const data=await readFile(new URL('../public/'+file,import.meta.url));res.writeHead(200,{'Content-Type':file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.jpg')?'image/jpeg':'text/html','Cache-Control':file.endsWith('.jpg')?'public, max-age=86400':'no-cache'});res.end(req.method==='HEAD'?undefined:data);
+ const files={'/p-street-tires/shop':'tire-shop.html','/tire-shop.css':'tire-shop.css','/tire-shop.js':'tire-shop.js','/tire-catalog.js':'tire-catalog.js','/p-street-tires':'tire-shop.html','/p-street-tires.js':'p-street-tires.js','/p-street-tires.css':'p-street-tires.css','/images/p-street-front.jpg':'images/p-street-front.jpg','/images/p-street-shop.jpg':'images/p-street-shop.jpg','/images/p-street-wheels.jpg':'images/p-street-wheels.jpg','/images/tire-shop-demo.jpg':'images/tire-shop-demo.jpg','/checkout-template':'checkout-template.html','/checkout-template.js':'checkout-template.js','/checkout-template.css':'checkout-template.css','/':'index.html','/deals':'deals.html','/deals.js':'deals.js','/images/starlit-compare.jpg':'images/starlit-compare.jpg','/starlit':'starlight.html','/preview':'preview.html','/preview.js':'preview.js','/starlit/link':'starlit-link.html','/starlit-link.js':'starlit-link.js','/starlight.js':'starlight.js','/starlight.css':'starlight.css','/insider.css':'insider.css','/insider.js':'insider.js','/price-check':'price-check.html','/home.js':'home.js','/home.css':'home.css','/app.js':'app.js','/intake.js':'intake.js','/tracking.js':'tracking.js','/style.css':'style.css','/campaign.css':'campaign.css','/admin':'admin.html','/admin.js':'admin.js','/privacy':'privacy.html','/terms':'terms.html'};const file=files[path];if(!file)fail('Not found',404);const raw=await readFile(new URL('../public/'+file,import.meta.url));const data=file.endsWith('.html')?dataMoonPage(req,res,raw):raw;res.writeHead(200,{'Content-Type':file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.jpg')?'image/jpeg':'text/html','Cache-Control':file.endsWith('.jpg')?'public, max-age=86400':'no-cache'});res.end(req.method==='HEAD'?undefined:data);
  }catch(e){if(!e.status)console.error('Request failed:',e.code||e.name);json(res,{error:e.status?e.message:'Something went wrong. Please try again.'},e.status||500);}});
 server.listen(Number(process.env.PORT||3000),'0.0.0.0',()=>console.log(`Local Car Care ready at http://localhost:${process.env.PORT||3000}`));
 // One-off sends: STARLIT_SEND="email|Name|$2,000;email2|Name2|$1,600" queues template STARLIT_TEMPLATE_ID once per email (outbox id dedupes across deploys).
