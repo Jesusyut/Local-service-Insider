@@ -2,6 +2,7 @@ import {isArchived} from './funnel-archive.mjs';
 import {createHash,randomUUID} from 'node:crypto';
 import {query} from './db.mjs';
 import {sendRealAdsBooking,syncBrevoContact,syncRealAdsContact} from './brevo.mjs';
+import {realAdsPixelId} from './realads.mjs';
 import {sendTelegramLead} from './telegram.mjs';
 export const hash=v=>createHash('sha256').update(v.trim().toLowerCase()).digest('hex');
 export async function enqueue(kind,payload,id=randomUUID()){await query('INSERT INTO outbox(id,kind,payload,status,created_at) VALUES($1,$2,$3,$4,$5) ON CONFLICT(id) DO NOTHING',[id,kind,JSON.stringify(payload),'pending',new Date().toISOString()]);return id;}
@@ -28,6 +29,17 @@ export async function deliver(job){const p=JSON.parse(job.payload);
  }else if(job.kind==='realads-paid'){
   await syncRealAdsContact(p.email,{paid:true});
   await sendRealAdsBooking(p.email,job.id);
+ }else if(job.kind==='realads-meta'){
+  const token=process.env.REALADS_META_ACCESS_TOKEN;
+  if(!token)throw new Error('Real Ads Meta token is not configured');
+  const response=await fetch(`https://graph.facebook.com/${process.env.META_API_VERSION||'v25.0'}/${realAdsPixelId}/events`,{
+   method:'POST',
+   headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},
+   body:JSON.stringify({data:[p]}),
+   signal:AbortSignal.timeout(15000)
+  });
+  if(!response.ok)throw new Error('Real Ads Meta returned HTTP '+response.status);
+  if((await response.json()).events_received!==1)throw new Error('Meta did not acknowledge the Real Ads conversion');
  }else if(job.kind==='telegram'){
   let lead=p;
   if(p.intakeId){

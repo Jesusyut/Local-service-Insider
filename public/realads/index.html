@@ -65,6 +65,7 @@ h2{font-size:clamp(28px,4vw,40px);font-weight:800}
     <p class="lede">This is the $297 ad account session from my email. We build your Facebook and Instagram ads together on a screen share, inside an account you own, and you hang up with a campaign running. You pay once, with no retainer and no cut of your jobs.</p>
     <a class="btn" href="#book">Pick a time</a>
     <p class="who">The calendar is at the bottom of this page.</p>
+    <!-- REALADS_STANDARD_CHECKOUT -->
     <!-- REALADS_NEWSLETTER_START -->
     <details class="newsletter">
       <summary>First time here?</summary>
@@ -221,7 +222,14 @@ h2{font-size:clamp(28px,4vw,40px);font-weight:800}
 Cal("init","session",{origin:"https://cal.com"});
 Cal.ns.session("inline",{elementOrSelector:"#cal-inline",calLink:"moramarkets/strategy-session",config:{layout:"month_view"}});
 Cal.ns.session("ui",{hideEventTypeDetails:false,layout:"month_view",cssVarsPerTheme:{light:{"cal-brand":"#e2581b"},dark:{"cal-brand":"#e2581b"}}});
-Cal.ns.session("on",{action:"bookingSuccessful",callback:function(){try{fbq('track','Schedule')}catch(e){}}});
+const reportedBookings=new Set();
+Cal.ns.session("on",{action:"bookingSuccessfulV2",callback:function(event){
+  const booking=event?.detail?.data;
+  const uid=booking?.uid;
+  if (booking?.status?.toUpperCase()!=='ACCEPTED'||!uid||reportedBookings.has(uid)||typeof fbq!=='function') return;
+  reportedBookings.add(uid);
+  fbq('trackSingle','3101428330208007','Schedule',{}, {eventID:'cal-'+uid});
+}});
 for(const b of document.querySelectorAll('a.book'))b.addEventListener('click',function(){try{fbq('trackCustom','BookCallClick',{page:'realads'})}catch(e){}});
 }</script>
 <script>

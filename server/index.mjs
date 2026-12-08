@@ -1,4 +1,4 @@
-import {realAdsEmail,realAdsNewsletterReady,realAdsPayment,realAdsSignupKey,verifyRealAdsStripe} from './realads.mjs';
+import {realAdsBooking,realAdsConversion,realAdsEmail,realAdsNewsletterReady,realAdsPayment,realAdsSignupKey,verifyRealAdsCal,verifyRealAdsStripe} from './realads.mjs';
 import {isArchived,archiveTarget,archiveHTML,legacyPosts} from './funnel-archive.mjs';
 import {startYard} from './yard-runtime.mjs';
 import {loadTireInventory} from './tire-inventory.mjs';
@@ -28,6 +28,19 @@ const sign=s=>createHmac('sha256',secret).update(s).digest('hex');
 function equal(a,b){const x=Buffer.from(a||''),y=Buffer.from(b||'');return x.length===y.length&&timingSafeEqual(x,y);}
 function fail(message,status=400){throw Object.assign(new Error(message),{status});}
 function text(v,max=100){return String(v||'').trim().slice(0,max);}
+async function realAdsWebhookBody(req){
+ const chunks=[];
+ let length=0;
+ for await(const part of req){
+  length+=part.length;
+  if(length>500000)fail('Request too large',413);
+  chunks.push(part);
+ }
+ return Buffer.concat(chunks);
+}
+const realAdsStandardCheckout=URL.parse(process.env.REALADS_STANDARD_CHECKOUT_URL||'');
+const realAdsHasStandardCheckout=realAdsStandardCheckout?.origin==='https://buy.stripe.com' &&
+ /^plink_\w+$/.test(process.env.REALADS_STRIPE_STANDARD_LINK_ID||'');
 function session(req){const token=(req.headers.cookie||'').split('; ').find(c=>c.startsWith('admin='))?.slice(6)||'';const [expiry,sig]=token.split('.');return Number(expiry)>Date.now()&&equal(sig,sign(expiry));}
 function json(res,data,status=200,headers={}){res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store',...headers});res.end(JSON.stringify(data));}
 async function body(req){let s='';for await(const part of req){s+=part;if(s.length>20000)fail('Request too large',413);}try{return JSON.parse(s||'{}');}catch{fail('Invalid JSON');}}
@@ -87,10 +100,17 @@ const server=http.createServer(async(req,res)=>{try{
  if(path==='/tire-inventory-sample.csv'&&req.method==='GET'){const csv=await readFile(new URL('../public/tire-inventory-sample.csv',import.meta.url));res.writeHead(200,{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="tire-inventory-sample.csv"','Cache-Control':'no-cache'});return res.end(csv);}
  if(path==='/realads' || path==='/realads/'){
   const template = await readFile(new URL('../public/realads/index.html',import.meta.url),'utf8');
-  const page = realAdsNewsletterReady() ? template : template.replace(/<!-- REALADS_NEWSLETTER_START -->[\s\S]*?<!-- REALADS_NEWSLETTER_END -->/,'');
+  const signup = realAdsNewsletterReady() ? template : template.replace(/<!-- REALADS_NEWSLETTER_START -->[\s\S]*?<!-- REALADS_NEWSLETTER_END -->/,'');
+  const page = signup.replace('<!-- REALADS_STANDARD_CHECKOUT -->',realAdsHasStandardCheckout ?
+   '<p class="who"><a href="/realads/checkout">Pay $297 online and get the booking link by email</a></p>' : '');
   res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline' https://app.cal.com https://connect.facebook.net; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://www.facebook.com; frame-src https://cal.com https://app.cal.com; connect-src 'self' https://www.facebook.com https://cal.com https://app.cal.com; base-uri 'none'; form-action 'none'");
   res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});
   return res.end(req.method==='HEAD'?undefined:page);
+ }
+ if(path==='/realads/checkout'&&['GET','HEAD'].includes(req.method)){
+  if(!realAdsHasStandardCheckout)fail('Checkout is unavailable',404);
+  res.writeHead(303,{'Location':realAdsStandardCheckout.href,'Cache-Control':'no-store'});
+  return res.end();
  }
  if(path==='/api/realads/newsletter'&&req.method==='POST'){
   rate(req,'realads-newsletter',6);
@@ -104,20 +124,28 @@ const server=http.createServer(async(req,res)=>{try{
   return json(res,{ok:true,...(result.rows.length?{eventId}:{})});
  }
  if(path==='/api/realads/stripe-webhook'&&req.method==='POST'){
-  const chunks=[];
-  let length=0;
-  for await(const part of req){
-   length+=part.length;
-   if(length>500000)fail('Request too large',413);
-   chunks.push(part);
-  }
-  const raw=Buffer.concat(chunks);
+  const raw=await realAdsWebhookBody(req);
   if(!verifyRealAdsStripe(raw,req.headers['stripe-signature'],process.env.REALADS_STRIPE_WEBHOOK_SECRET))fail('Bad signature',400);
   let event;
   try{event=JSON.parse(raw);}catch{fail('Invalid JSON');}
-  const payment=realAdsPayment(event,process.env.REALADS_STRIPE_PAYMENT_LINK_ID);
+  const payment=realAdsPayment(event,process.env.REALADS_STRIPE_PAYMENT_LINK_ID,process.env.REALADS_STRIPE_STANDARD_LINK_ID);
   if(payment){
+   const purchaseId='stripe-'+payment.id;
+   const purchase=realAdsConversion('Purchase',purchaseId,payment.time,payment.email,{currency:'USD',value:payment.value});
+   await enqueue('realads-meta',purchase,'realads-meta-'+purchaseId);
    await enqueue('realads-paid',{email:payment.email},'realads-paid-'+payment.id);
+   void drain().catch(()=>{});
+  }
+  return json(res,{received:true});
+ }
+ if(path==='/api/realads/cal-webhook'&&req.method==='POST'){
+  const raw=await realAdsWebhookBody(req);
+  if(!verifyRealAdsCal(raw,req.headers['x-cal-signature-256'],process.env.REALADS_CAL_WEBHOOK_SECRET))fail('Bad signature',400);
+  let event;
+  try{event=JSON.parse(raw);}catch{fail('Invalid JSON');}
+  const booking=realAdsBooking(event,process.env.REALADS_CAL_EVENT_TYPE_ID);
+  if(booking){
+   await enqueue('realads-meta',booking,'realads-meta-'+booking.event_id);
    void drain().catch(()=>{});
   }
   return json(res,{received:true});

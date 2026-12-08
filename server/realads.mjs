@@ -1,6 +1,8 @@
 import {createHash, createHmac, timingSafeEqual} from 'node:crypto';
 
 const realAdsPrice = 29000;
+const realAdsStandardPrice = 29700;
+export const realAdsPixelId = '3101428330208007';
 
 export function realAdsEmail(value) {
  const email = typeof value === 'string' ? value.trim().toLowerCase() : '';
@@ -31,13 +33,42 @@ export function verifyRealAdsStripe(raw, header, secret, now = Date.now()) {
   timingSafeEqual(expected, Buffer.from(field.slice(3), 'hex')));
 }
 
-export function realAdsPayment(event, paymentLinkId) {
+export function realAdsPayment(event, paymentLinkId, standardPaymentLinkId) {
  if (!['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(event?.type)) return null;
  const session = event.data?.object;
- if (!paymentLinkId || session?.payment_link !== paymentLinkId || session.payment_status !== 'paid' ||
-     session.currency !== 'usd' || session.amount_subtotal !== realAdsPrice ||
-     !Number.isSafeInteger(session.amount_total) || session.amount_total < realAdsPrice) return null;
+ const expectedPrice = session?.payment_link && session.payment_link === standardPaymentLinkId ? realAdsStandardPrice :
+  session?.payment_link && session.payment_link === paymentLinkId ? realAdsPrice : null;
+ if (!expectedPrice || session.payment_status !== 'paid' ||
+     session.currency !== 'usd' || session.amount_subtotal !== expectedPrice ||
+     !Number.isSafeInteger(session.amount_total) || session.amount_total < expectedPrice) return null;
  const email = realAdsEmail(session.customer_details?.email || session.customer_email);
  if (!email || !/^cs_\w+$/.test(session.id || '')) return null;
- return {id: session.id, email};
+ return {id: session.id, email, value: session.amount_total / 100, time: event.created};
+}
+
+export function realAdsConversion(name, id, time, email, customData) {
+ return {
+  event_name: name,
+  event_id: id,
+  event_time: Number.isSafeInteger(time) && time > 0 ? time : Math.floor(Date.now()/1000),
+  action_source: 'other',
+  user_data: {em: [createHash('sha256').update(email).digest('hex')]},
+  ...(customData ? {custom_data: customData} : {})
+ };
+}
+
+export function verifyRealAdsCal(raw, signature, secret) {
+ if (!secret || typeof signature !== 'string' || !/^[a-f\d]{64}$/i.test(signature)) return false;
+ return timingSafeEqual(createHmac('sha256', secret).update(raw).digest(), Buffer.from(signature, 'hex'));
+}
+
+export function realAdsBooking(event, eventTypeId) {
+ const booking = event?.payload;
+ const strategySession = booking?.type === 'strategy-session' ||
+  (eventTypeId && String(booking?.eventTypeId) === eventTypeId);
+ if (event?.triggerEvent !== 'BOOKING_CREATED' || !strategySession || booking.status !== 'ACCEPTED' ||
+     !/^[\w-]{4,128}$/.test(booking.uid || '')) return null;
+ const email = realAdsEmail(booking.attendees?.[0]?.email);
+ if (!email) return null;
+ return realAdsConversion('Schedule', 'cal-'+booking.uid, Math.floor(Date.parse(event.createdAt)/1000), email);
 }
