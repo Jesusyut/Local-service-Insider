@@ -2,6 +2,12 @@ const siteHosts = new Set(['localserviceinsider.com', 'www.localserviceinsider.c
 const privatePages = new Set(['/admin', '/starlit/link', '/turf/book.html', '/turf/thanks.html']);
 const campaignParams = /^(utm_(source|medium|campaign|term|content|id)|fbclid|gclid|msclkid)$/;
 const identityHosts = ['https://i.liadm.com', 'https://idx.liadm.com', 'https://rp.liadm.com', 'https://rpr.liadm.com'];
+const visitorHead = [
+ '<link rel="stylesheet" href="/visitor-privacy.css">',
+ '<template id="datamoon-installation"><script async src="https://app.datamoon.com/script?request_id=localserviceinsidercom"></script></template>',
+ '<script defer src="/visitor-privacy.js"></script>',
+ '</head>'
+].join('\n');
 const policySources = {
  'script-src': ["'self'", 'https://app.datamoon.com', 'https://d-code.liadm.com'],
  'style-src': ["'self'"],
@@ -29,5 +35,5 @@ export function dataMoonPage(req, res, html) {
   policy.set(name, [...new Set([...(policy.get(name) || policy.get('default-src') || []).filter(s => s !== "'none'"), ...sources])]);
  }
  res.setHeader('Content-Security-Policy', [...policy].map(([name, sources]) => [name, ...sources].join(' ')).join('; '));
- return htmlText.replace(/<\/head\s*>/i, '<link rel="stylesheet" href="/visitor-privacy.css">\n<script defer src="/visitor-privacy.js"></script>\n</head>');
+ return htmlText.replace(/<\/head\s*>/i, visitorHead);
 }

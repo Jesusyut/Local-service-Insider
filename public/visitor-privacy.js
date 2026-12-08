@@ -12,10 +12,14 @@
 
  function load() {
   if (gpc || location.hash || document.getElementById('datamoon-pixel')) return;
+  const source = document.getElementById('datamoon-installation')?.content.querySelector('script[src]')?.src;
+  if (!source) return;
+  const url = new URL(source);
+  url.searchParams.set('t', Date.now());
   const pixel = document.createElement('script');
   pixel.id = 'datamoon-pixel';
   pixel.async = true;
-  pixel.src = 'https://app.datamoon.com/script?request_id=localserviceinsidercom&t=' + Date.now();
+  pixel.src = url.href;
   document.head.append(pixel);
  }
 
