@@ -6,98 +6,111 @@
 <title>$297 Local Ads Quick Start | Local Service Insider</title>
 <meta name="description" content="Get your first Facebook and Instagram campaign set up with Cesar. A one-time $297 working session for local businesses. Call (949) 550-3104.">
 <link rel="canonical" href="https://localserviceinsider.com/realads2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--paper:#f6f3ec;--ink:#1b2421;--muted:#4f5c55;--accent:#a63719;--border:#d8d4c8}
-*{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
-a{color:inherit;text-underline-offset:.2em}
-a:focus-visible,summary:focus-visible{outline:3px solid #b03c19;outline-offset:5px}
-h1,h2,p{margin:0 0 .7em}
-h1,h2{line-height:1.04;letter-spacing:-.045em;text-wrap:balance}
-h1{font-size:clamp(2.65rem,7.5vw,5.4rem)}
-h2{font-size:clamp(1.9rem,4vw,3.1rem)}
-.wrap{width:min(100% - 2rem,67rem);margin-inline:auto}
-.top{border-bottom:1px solid var(--border);background:#fffdf7}
-.top .wrap,footer{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
-.top .wrap{min-height:3.75rem;padding-block:.5rem}
-.top strong{font-size:.9rem}
-.phone{display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:#922d15}
-.hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:clamp(1.5rem,6vw,5rem);align-items:center;padding-block:clamp(2rem,7vw,5.5rem)}
-.eyebrow{color:var(--accent);font-size:.85rem;font-weight:750;letter-spacing:.06em;text-transform:uppercase}
-.lede{max-width:36ch;color:var(--muted);font-size:clamp(1.1rem,2vw,1.3rem)}
-.cta{display:inline-flex;align-items:center;justify-content:center;min-height:3.15rem;padding:.7rem 1.15rem;background:var(--accent);color:white;border-radius:.45rem;text-decoration:none;font-weight:750}
-.cta:hover{background:#842812}
-.micro{margin:.75rem 0 0;color:var(--muted);font-size:.88rem}
-.offer{padding:clamp(1.25rem,4vw,2rem);border:1px solid var(--border);border-radius:.85rem;background:#fffdf7}
-.price{font-size:clamp(2.7rem,7vw,4.5rem);font-weight:800;letter-spacing:-.06em;line-height:1}
-.price-label{font-weight:700;color:var(--muted)}
-.offer ul{padding-left:1.35rem;margin:1rem 0}
-.offer li{padding-block:.4rem}
-.offer li::marker{color:var(--accent)}
-.proof{background:#23332c;color:#fffdf7;padding-block:clamp(2rem,6vw,4rem)}
-.proof .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.72fr);gap:clamp(1rem,5vw,3.5rem);align-items:center}
-.proof p{max-width:52ch;color:#e2eae3}
-.proof figure{margin:0}
-.proof img{display:block;width:100%;height:auto;border-radius:.65rem}
-.proof figcaption{margin-top:.5rem;font-size:.85rem;color:#e2eae3}
-.booking{padding-block:clamp(2rem,6vw,4rem)}
-.booking p{max-width:56ch}
-.actions{display:flex;gap:.8rem 1.2rem;align-items:center;flex-wrap:wrap;margin:1.2rem 0}
-.actions a{min-height:44px;display:inline-flex;align-items:center}
-footer{border-top:1px solid var(--border);padding-block:1rem;font-size:.85rem;color:var(--muted)}
-footer a{display:inline-flex;align-items:center;min-height:44px}
-@media(max-width:44rem){.hero,.proof .wrap{grid-template-columns:1fr}.hero{gap:1.5rem}.proof img{max-width:27rem}}
+:root{color-scheme:light dark;--bg:light-dark(#f3f1ec,#17191b);--card:light-dark(#ffffff,#212427);--ink:light-dark(#1b1d1f,#eceae5);--mute:light-dark(#5d6166,#a3a7ac);--line:light-dark(#dcd8cf,#33373b);--acc:#e2581b;--acc2:light-dark(#2f3336,#2a2e31)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.08;text-wrap:balance;margin:0}
+h2{font-size:clamp(28px,4vw,40px);font-weight:800}
+.band{padding:clamp(32px,5vw,72px) max(5vw,16px)}.wrap{max-width:1180px;margin:0 auto}
+.btn{display:inline-flex;align-items:center;min-height:52px;padding:0 26px;border-radius:10px;background:var(--acc);color:#fff;font-weight:600;text-decoration:none;font-size:17px}
+.btn:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.phone{border-radius:28px;border:7px solid #111;overflow:hidden;background:#111;box-shadow:0 18px 40px -18px rgba(0,0,0,.45)}.phone img{display:block;width:100%;height:auto}
+.num{font-family:Archivo,sans-serif;font-weight:800;white-space:nowrap}
+.brand{display:flex;justify-content:space-between;gap:12px;padding:16px max(5vw,16px);border-bottom:1px solid var(--line);font-size:14px;font-weight:600}.brand span{color:var(--mute);font-weight:500}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(24px,4vw,56px);align-items:center}
+.hero .k{color:var(--acc);font-weight:600;font-size:14px;margin:0 0 12px}
+.hero h1{font-size:clamp(34px,5vw,52px);font-weight:800}
+.hero .lede{font-size:18px;color:var(--mute);max-width:33em;margin:18px 0 26px}
+.hero .who{font-size:14px;color:var(--mute);margin-top:14px}
+.est{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(20px,3vw,30px);box-shadow:0 20px 44px -26px rgba(0,0,0,.4)}
+.est h3{font-size:15px;font-weight:600;font-family:Inter,sans-serif;color:var(--mute)}
+.est .price{font-size:clamp(40px,5vw,54px);display:block;margin:4px 0 2px}.est .price small{font-size:16px;color:var(--mute);font-family:Inter,sans-serif;font-weight:500}
+.li{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:12px;padding:11px 0;border-top:1px solid var(--line);font-size:15px}
+.li b{font-weight:600}.li span{color:var(--mute)}
+.li.no b{color:var(--acc)}
+@media(max-width:860px){.hero{grid-template-columns:1fr}}
+@media(max-width:420px){.li{grid-template-columns:1fr;gap:2px}}
+
+.intro{color:var(--mute);max-width:44em;margin:12px 0 0}
+.case{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(20px,4vw,48px);align-items:start;padding:clamp(24px,3vw,36px);background:var(--card);border:1px solid var(--line);border-radius:16px;margin-top:24px}
+.case h3{font-size:26px;font-weight:800}.case .tag{color:var(--acc);font-weight:600;font-size:14px;margin:0 0 6px}
+.case p{color:var(--mute);margin:10px 0 0}.case p+p{margin-top:12px}
+.rows{border-top:1px solid var(--line);margin-top:20px}.rows div{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.rows b{font-weight:500}.rows span{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--mute)}
+.rows .hl b,.rows .hl span{color:var(--acc);font-weight:600}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:14px}.shots .phone:nth-child(2){margin-top:40px}
+@media(max-width:820px){.case{grid-template-columns:1fr}.shots{max-width:440px}}
+
+.brand{align-items:center;flex-wrap:wrap}.brand a{color:var(--ink);display:inline-flex;align-items:center;min-height:44px}
+a:focus-visible{outline:3px solid var(--acc);outline-offset:4px}
+.card-proof{padding-top:0}.card-proof .case{margin-top:24px}
+.booking{background:var(--card);border-top:1px solid var(--line)}
+.booking p{color:var(--mute);max-width:60ch}
+.actions{display:flex;gap:12px 20px;align-items:center;flex-wrap:wrap;margin-top:20px}
+.actions a:not(.btn){color:var(--ink);display:inline-flex;align-items:center;min-height:44px}
+footer{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:16px max(5vw,16px);color:var(--mute);font-size:14px}
+footer a{color:inherit}
+@media(max-width:600px){.shots .phone:nth-child(2){margin-top:20px}}
 </style>
 <script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','3101428330208007');fbq('trackSingle','3101428330208007','PageView');</script>
 </head>
 <body>
-<header class="top">
-  <div class="wrap"><strong>Local Service Insider</strong><a class="phone" href="tel:+19495503104">Call (949) 550-3104</a></div>
-</header>
+<header class="brand">Local Service Insider<a href="tel:+19495503104">Call (949) 550-3104</a></header>
 <main>
-  <section class="hero wrap">
+  <section class="band"><div class="wrap hero">
     <div>
-      <p class="eyebrow">For local businesses</p>
+      <p class="k">For local businesses</p>
       <h1>Get your business in front of more local customers.</h1>
       <p class="lede">I’m Cesar. In one working session, we’ll set up a Facebook and Instagram campaign aimed at the people you want to reach in your area.</p>
-      <a class="cta" href="tel:+19495503104">Call Cesar · (949) 550-3104</a>
-      <p class="micro">Tell me what you sell and where you want more customers.</p>
+      <a class="btn" href="tel:+19495503104">Call Cesar · (949) 550-3104</a>
+      <p class="who">Tell me what you sell and where you want more customers.</p>
     </div>
-    <div class="offer">
-      <p class="eyebrow">Limited offer · Ads Quick Start</p>
-      <p><span class="price">$297</span> <span class="price-label">one time</span></p>
-      <ul>
-        <li>Set up or review your ad account.</li>
-        <li>Build one campaign around your offer and service area.</li>
-        <li>See how to track inquiries and what to check after launch.</li>
-      </ul>
-      <p class="micro">You own the account and choose your ad budget. Ad spend is separate.</p>
+    <div class="est" aria-label="What’s included in Ads Quick Start">
+      <h3>Limited offer · Ads Quick Start</h3>
+      <span class="num price">$297 <small>one time</small></span>
+      <div class="li"><b>Your account</b><span>Set up or review your Meta ad account.</span></div>
+      <div class="li"><b>Your campaign</b><span>Build one campaign around your offer and service area.</span></div>
+      <div class="li"><b>Your next steps</b><span>See how to track inquiries and what to check after launch.</span></div>
+      <div class="li no"><b>Ad budget</b><span>You choose your budget and pay Meta directly.</span></div>
     </div>
-  </section>
-  <section class="proof">
-    <div class="wrap">
+  </div></section>
+  <section class="band card-proof"><div class="wrap">
+    <h2>What a local campaign looks like</h2>
+    <div class="case">
       <div>
-        <h2>What a local campaign looks like</h2>
-        <p>A holiday lighting business in Orange County generated <strong>34 website inquiries</strong> on about <strong>$1,633 in ad spend</strong>. Here’s the campaign report.</p>
-        <p class="micro">One campaign example. Results vary by business, offer and budget.</p>
+        <p class="tag">Permanent lighting · Phoenix, AZ</p>
+        <h3>Glo Bright: about $500K in revenue</h3>
+        <p>Glo Bright started with Facebook lead forms. After shifting budget to a landing page and tracking quote requests, more leads sat for estimates and more estimates closed.</p>
+        <div class="rows">
+          <div><b>Facebook lead forms</b><span>73 leads at $19.08</span></div>
+          <div class="hl"><b>Landing page leads</b><span>207 leads at $30.78</span></div>
+          <div><b>Total ad spend</b><span>$36,444</span></div>
+        </div>
+        <p>One campaign example. Results vary by business, offer and budget.</p>
       </div>
-      <figure>
-        <img src="/realads/img/ryan.jpg" alt="Holiday lighting ad account showing 34 website inquiries at $48.03 each" loading="lazy">
-        <figcaption>Orange County holiday lighting campaign</figcaption>
-      </figure>
+      <div class="shots">
+        <div class="phone"><img src="/realads/img/gb1.jpg" alt="Glo Bright Meta ad account showing $36,444 total spend and 73 form leads" loading="lazy"></div>
+        <div class="phone"><img src="/realads/img/gb2.jpg" alt="Glo Bright campaign report showing 207 website leads at $30.78" loading="lazy"></div>
+      </div>
     </div>
-  </section>
-  <section class="booking wrap" aria-labelledby="start">
+  </div></section>
+  <section class="band booking" aria-labelledby="start"><div class="wrap">
     <h2 id="start">Ready to get your ads started?</h2>
     <p>I run these sessions myself, so availability depends on my calendar. Call me to check availability or pick a time online.</p>
     <div class="actions">
-      <a class="cta" href="tel:+19495503104">Call (949) 550-3104</a>
+      <a class="btn" href="tel:+19495503104">Call (949) 550-3104</a>
       <a href="https://cal.com/moramarkets/strategy-session">See available times</a>
       <!-- REALADS_CARD_CHECKOUT -->
     </div>
-  </section>
+  </div></section>
 </main>
-<footer class="wrap"><span>Local Service Insider</span><a href="/privacy">Privacy</a></footer>
+<footer><span>Local Service Insider</span><a href="/privacy">Privacy</a></footer>
 <script>
 for(const link of document.querySelectorAll('a[href^="tel:"]')){
   link.addEventListener('click',()=>{if(typeof fbq==='function')fbq('trackSingleCustom','3101428330208007','PhoneClick',{page:'realads2'});});

@@ -111,7 +111,7 @@ const server=http.createServer(async(req,res)=>{try{
   const template=await readFile(new URL('../public/realads/card.html',import.meta.url),'utf8');
   const page=template.replace('<!-- REALADS_CARD_CHECKOUT -->',realAdsHasStandardCheckout ?
    '<a href="/realads/checkout">Pay $297 online</a>' : '');
-  res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline' https://connect.facebook.net; style-src 'unsafe-inline'; img-src 'self' https://www.facebook.com; connect-src https://www.facebook.com; base-uri 'none'; form-action 'none'");
+  res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline' https://connect.facebook.net; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https://www.facebook.com; connect-src https://www.facebook.com; base-uri 'none'; form-action 'none'");
   res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});
   return res.end(req.method==='HEAD'?undefined:page);
  }
