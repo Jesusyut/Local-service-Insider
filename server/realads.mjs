@@ -33,10 +33,11 @@ export function verifyRealAdsStripe(raw, header, secret, now = Date.now()) {
   timingSafeEqual(expected, Buffer.from(field.slice(3), 'hex')));
 }
 
-export function realAdsPayment(event, paymentLinkId, standardPaymentLinkId) {
+export function realAdsPayment(event, paymentLinkId, standardPaymentLinkId, cardPaymentLinkId) {
  if (!['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(event?.type)) return null;
  const session = event.data?.object;
- const expectedPrice = session?.payment_link && session.payment_link === standardPaymentLinkId ? realAdsStandardPrice :
+ const expectedPrice = session?.payment_link && session.payment_link === cardPaymentLinkId ? 49700 :
+  session?.payment_link && session.payment_link === standardPaymentLinkId ? realAdsStandardPrice :
   session?.payment_link && session.payment_link === paymentLinkId ? realAdsPrice : null;
  if (!expectedPrice || session.payment_status !== 'paid' ||
      session.currency !== 'usd' || session.amount_subtotal !== expectedPrice ||

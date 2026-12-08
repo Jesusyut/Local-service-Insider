@@ -5,13 +5,13 @@ import test from 'node:test';
 import vm from 'node:vm';
 import {realAdsBooking,realAdsConversion,realAdsPayment,verifyRealAdsCal,verifyRealAdsStripe} from '../server/realads.mjs';
 
-test('both Stripe links record a purchase only after the configured amount is paid', () => {
+test('all three Stripe links record a purchase only after the configured amount is paid', () => {
  const event={type:'checkout.session.completed',created:1796688000,data:{object:{
   id:'cs_example',payment_link:'plink_standard',payment_status:'paid',currency:'usd',
   amount_subtotal:29700,amount_total:32076,customer_details:{email:'Buyer@Example.com'}
  }}};
  const session=event.data.object;
- const parse=()=>realAdsPayment(event,'plink_newsletter','plink_standard');
+ const parse=()=>realAdsPayment(event,'plink_newsletter','plink_standard','plink_card');
  assert.equal(parse().value,320.76);
  session.payment_status='unpaid';
  assert.equal(parse(),null);
@@ -29,6 +29,10 @@ test('both Stripe links record a purchase only after the configured amount is pa
  assert.deepEqual(purchase.custom_data,{currency:'USD',value:290});
  assert.match(purchase.user_data.em[0],/^[a-f0-9]{64}$/);
  assert.doesNotMatch(JSON.stringify(purchase),/buyer@example\.com/);
+ session.payment_link='plink_card';
+ assert.equal(parse(),null);
+ session.amount_subtotal=session.amount_total=49700;
+ assert.equal(parse().value,497);
 });
 
 test('webhook signatures are checked against the raw body and Stripe timestamps expire', () => {

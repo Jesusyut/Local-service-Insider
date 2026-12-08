@@ -39,6 +39,9 @@ async function realAdsWebhookBody(req){
  return Buffer.concat(chunks);
 }
 const realAdsStandardCheckout=URL.parse(process.env.REALADS_STANDARD_CHECKOUT_URL||'');
+const realAdsCardCheckout=URL.parse(process.env.REALADS_CARD_CHECKOUT_URL||'');
+const realAdsHasCardCheckout=realAdsCardCheckout?.origin==='https://buy.stripe.com' &&
+ /^plink_\w+$/.test(process.env.REALADS_STRIPE_CARD_LINK_ID||'');
 const realAdsHasStandardCheckout=realAdsStandardCheckout?.origin==='https://buy.stripe.com' &&
  /^plink_\w+$/.test(process.env.REALADS_STRIPE_STANDARD_LINK_ID||'');
 function session(req){const token=(req.headers.cookie||'').split('; ').find(c=>c.startsWith('admin='))?.slice(6)||'';const [expiry,sig]=token.split('.');return Number(expiry)>Date.now()&&equal(sig,sign(expiry));}
@@ -109,11 +112,16 @@ const server=http.createServer(async(req,res)=>{try{
  }
  if((path==='/realads2'||path==='/realads2/')&&['GET','HEAD'].includes(req.method)){
   const template=await readFile(new URL('../public/realads/card.html',import.meta.url),'utf8');
-  const page=template.replace('<!-- REALADS_CARD_CHECKOUT -->',realAdsHasStandardCheckout ?
-   '<a href="/realads/checkout">Pay $297 online</a>' : '');
+  const page=template.replace('<!-- REALADS_CARD_CHECKOUT -->',realAdsHasCardCheckout ?
+   '<a href="/realads2/checkout">Pay $497 online</a>' : '');
   res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline' https://connect.facebook.net; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https://www.facebook.com; connect-src https://www.facebook.com; base-uri 'none'; form-action 'none'");
   res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});
   return res.end(req.method==='HEAD'?undefined:page);
+ }
+ if(path==='/realads2/checkout'&&['GET','HEAD'].includes(req.method)){
+  if(!realAdsHasCardCheckout)fail('Checkout is unavailable',404);
+  res.writeHead(303,{'Location':realAdsCardCheckout.href,'Cache-Control':'no-store'});
+  return res.end();
  }
  if(path==='/realads/checkout'&&['GET','HEAD'].includes(req.method)){
   if(!realAdsHasStandardCheckout)fail('Checkout is unavailable',404);
@@ -136,7 +144,7 @@ const server=http.createServer(async(req,res)=>{try{
   if(!verifyRealAdsStripe(raw,req.headers['stripe-signature'],process.env.REALADS_STRIPE_WEBHOOK_SECRET))fail('Bad signature',400);
   let event;
   try{event=JSON.parse(raw);}catch{fail('Invalid JSON');}
-  const payment=realAdsPayment(event,process.env.REALADS_STRIPE_PAYMENT_LINK_ID,process.env.REALADS_STRIPE_STANDARD_LINK_ID);
+  const payment=realAdsPayment(event,process.env.REALADS_STRIPE_PAYMENT_LINK_ID,process.env.REALADS_STRIPE_STANDARD_LINK_ID,process.env.REALADS_STRIPE_CARD_LINK_ID);
   if(payment){
    const purchaseId='stripe-'+payment.id;
    const purchase=realAdsConversion('Purchase',purchaseId,payment.time,payment.email,{currency:'USD',value:payment.value});
