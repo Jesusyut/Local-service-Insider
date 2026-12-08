@@ -101,8 +101,8 @@ const server=http.createServer(async(req,res)=>{try{
  if(path==='/realads' || path==='/realads/'){
   const template = await readFile(new URL('../public/realads/index.html',import.meta.url),'utf8');
   const signup = realAdsNewsletterReady() ? template : template.replace(/<!-- REALADS_NEWSLETTER_START -->[\s\S]*?<!-- REALADS_NEWSLETTER_END -->/,'');
-  const page = signup.replace('<!-- REALADS_STANDARD_CHECKOUT -->',realAdsHasStandardCheckout ?
-   '<p class="who"><a href="/realads/checkout">Pay $297 online and get the booking link by email</a></p>' : '');
+  const page = signup.replaceAll('<!-- REALADS_STANDARD_CHECKOUT -->',realAdsHasStandardCheckout ?
+   '<p class="fallback"><a href="/realads/checkout">Pay $297 online and get the booking link by email</a></p>' : '');
   res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline' https://app.cal.com https://connect.facebook.net; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://www.facebook.com; frame-src https://cal.com https://app.cal.com; connect-src 'self' https://www.facebook.com https://cal.com https://app.cal.com; base-uri 'none'; form-action 'none'");
   res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});
   return res.end(req.method==='HEAD'?undefined:page);
