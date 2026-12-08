@@ -1,5 +1,5 @@
 import {dataMoonPage} from './datamoon.mjs';
-import {realAdsBooking,realAdsConversion,realAdsEmail,realAdsNewsletterReady,realAdsPayment,realAdsSignupKey,verifyRealAdsCal,verifyRealAdsStripe} from './realads.mjs';
+import {realAdsCheckoutUrl,realAdsUtm,realAdsBooking,realAdsConversion,realAdsEmail,realAdsNewsletterReady,realAdsPayment,realAdsSignupKey,verifyRealAdsCal,verifyRealAdsStripe} from './realads.mjs';
 import {isArchived,archiveTarget,archiveHTML,legacyPosts} from './funnel-archive.mjs';
 import {startYard} from './yard-runtime.mjs';
 import {loadTireInventory} from './tire-inventory.mjs';
@@ -110,8 +110,10 @@ const server=http.createServer(async(req,res)=>{try{
  if(path==='/realads' || path==='/realads/'){
   const template = await readFile(new URL('../public/realads/index.html',import.meta.url),'utf8');
   const signup = realAdsNewsletterReady() ? template : template.replace(/<!-- REALADS_NEWSLETTER_START -->[\s\S]*?<!-- REALADS_NEWSLETTER_END -->/,'');
-  const page = signup.replaceAll('<!-- REALADS_STANDARD_CHECKOUT -->',realAdsHasStandardCheckout ?
-   '<p class="fallback"><a href="/realads/checkout">Pay $297 online and get the booking link by email</a></p>' : '');
+  const utm = realAdsUtm(url.searchParams).toString();
+  const checkout = "/realads/checkout" + (utm ? "?" + utm.replaceAll("&","&amp;") : "");
+  const page = signup.replaceAll("<!-- REALADS_STANDARD_CHECKOUT -->",realAdsHasStandardCheckout ?
+   '<a class="btn" href="' + checkout + '">Claim my area for $297</a>' : "");
   res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline' https://app.cal.com https://connect.facebook.net; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://www.facebook.com; frame-src https://cal.com https://app.cal.com; connect-src 'self' https://www.facebook.com https://cal.com https://app.cal.com; base-uri 'none'; form-action 'none'");
   const html=dataMoonPage(req,res,page);
   res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});
@@ -133,7 +135,7 @@ const server=http.createServer(async(req,res)=>{try{
  }
  if(path==='/realads/checkout'&&['GET','HEAD'].includes(req.method)){
   if(!realAdsHasStandardCheckout)fail('Checkout is unavailable',404);
-  res.writeHead(303,{'Location':realAdsStandardCheckout.href,'Cache-Control':'no-store'});
+  res.writeHead(303,{'Location':realAdsCheckoutUrl(realAdsStandardCheckout,url.searchParams).href,'Cache-Control':'no-store'});
   return res.end();
  }
  if(path==='/api/realads/newsletter'&&req.method==='POST'){
@@ -157,7 +159,7 @@ const server=http.createServer(async(req,res)=>{try{
    const purchaseId='stripe-'+payment.id;
    const purchase=realAdsConversion('Purchase',purchaseId,payment.time,payment.email,{currency:'USD',value:payment.value});
    await enqueue('realads-meta',purchase,'realads-meta-'+purchaseId);
-   await enqueue('realads-paid',{email:payment.email},'realads-paid-'+payment.id);
+   await enqueue('realads-paid',{email:payment.email,utm:payment.utm},'realads-paid-'+payment.id);
    void drain().catch(()=>{});
   }
   return json(res,{received:true});

@@ -2,8 +2,7 @@ import assert from 'node:assert/strict';
 import {createHmac} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import vm from 'node:vm';
-import {realAdsBooking,realAdsConversion,realAdsPayment,verifyRealAdsCal,verifyRealAdsStripe} from '../server/realads.mjs';
+import {realAdsCheckoutUrl,realAdsBooking,realAdsConversion,realAdsPayment,verifyRealAdsCal,verifyRealAdsStripe} from '../server/realads.mjs';
 
 test('all three Stripe links record a purchase only after the configured amount is paid', () => {
  const event={type:'checkout.session.completed',created:1796688000,data:{object:{
@@ -12,6 +11,10 @@ test('all three Stripe links record a purchase only after the configured amount 
  }}};
  const session=event.data.object;
  const parse=()=>realAdsPayment(event,'plink_newsletter','plink_standard','plink_card');
+ const checkout=realAdsCheckoutUrl('https://buy.stripe.com/example',new URLSearchParams('utm_source=facebook&utm_campaign=paver&other=drop'));
+ session.client_reference_id=checkout.searchParams.get('client_reference_id');
+ assert.equal(checkout.searchParams.get('other'),null);
+ assert.equal(parse().utm,'utm_source=facebook&utm_campaign=paver');
  assert.equal(parse().value,320.76);
  session.payment_status='unpaid';
  assert.equal(parse(),null);
@@ -46,7 +49,7 @@ test('webhook signatures are checked against the raw body and Stripe timestamps 
  assert.equal(verifyRealAdsCal(Buffer.concat([raw,Buffer.from(' ')]),cal,secret),false);
 });
 
-test('an accepted Cal booking shares its Schedule ID between the browser and server', () => {
+test('pay-first page uses the Cal webhook as the sole Schedule source', () => {
  const booking={uid:'fixture-booking-1',status:'ACCEPTED',type:'strategy-session',attendees:[{email:'owner@example.com'}]};
  const event={triggerEvent:'BOOKING_CREATED',createdAt:'2026-12-08T00:00:00Z',payload:booking};
  const server=realAdsBooking(event,'8177052');
@@ -54,18 +57,8 @@ test('an accepted Cal booking shares its Schedule ID between the browser and ser
  assert.equal(realAdsBooking({...event,payload:{...booking,status:'PENDING'}},'8177052'),null);
  assert.equal(realAdsBooking({...event,triggerEvent:'BOOKING_RESCHEDULED'},'8177052'),null);
  const html=readFileSync(new URL('../public/realads/index.html',import.meta.url),'utf8');
- const script=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].find(([,body])=>body.includes('bookingSuccessfulV2'))[1];
- let callback;
- const hits=[];
- const Cal=Object.assign(()=>{}, {ns:{session:(action,options)=>{
-  if(action==='on'&&options.action==='bookingSuccessfulV2')callback=options.callback;
- }}});
- const document={querySelectorAll:()=>[]},window={Cal};
- vm.runInNewContext(script,{Cal,document,window,fbq:(...args)=>hits.push(args)});
- callback({detail:{data:{...booking,status:'PENDING'}}});
- callback({detail:{data:booking}});
- callback({detail:{data:booking}});
- assert.equal(hits.length,1);
- assert.equal(hits[0][2],'Schedule');
- assert.equal(hits[0][4].eventID,server.event_id);
+ assert.doesNotMatch(html,/bookingSuccessfulV2|cal-inline/);
+ assert.equal([...html.matchAll(/REALADS_STANDARD_CHECKOUT/g)].length,2);
+ assert.deepEqual(realAdsBooking(event,'8177052'),server);
+ assert.equal(server.event_id,'cal-fixture-booking-1');
 });

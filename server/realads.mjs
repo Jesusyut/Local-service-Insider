@@ -4,6 +4,39 @@ const realAdsPrice = 29000;
 const realAdsStandardPrice = 29700;
 export const realAdsPixelId = '3101428330208007';
 
+const utmKeys = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];
+
+export function realAdsUtm(params) {
+ const result = new URLSearchParams();
+ for (const key of utmKeys) {
+  const value = params.get(key);
+  if (value && value.length <= 250) result.set(key,value);
+ }
+ return result;
+}
+
+export function realAdsCheckoutUrl(base, params) {
+ const url = new URL(base);
+ const utm = realAdsUtm(params);
+ for (const [key,value] of utm) url.searchParams.set(key,value);
+ if (utm.size) {
+  const values = utmKeys.map(key => utm.get(key));
+  const reference = "lsi_" + Buffer.from(JSON.stringify(values)).toString("base64url");
+  if (reference.length <= 200) url.searchParams.set("client_reference_id",reference);
+ }
+ return url;
+}
+
+function realAdsBookingUtm(reference) {
+ if (!/^lsi_[\w-]{1,196}$/.test(reference || "")) return "";
+ try {
+  const values = JSON.parse(Buffer.from(reference.slice(4),"base64url"));
+  if (!Array.isArray(values) || values.length !== utmKeys.length) return "";
+  return realAdsUtm(new URLSearchParams(utmKeys.flatMap((key,index) =>
+   typeof values[index] === "string" ? [[key,values[index]]] : []))).toString();
+ } catch { return ""; }
+}
+
 export function realAdsEmail(value) {
  const email = typeof value === 'string' ? value.trim().toLowerCase() : '';
  return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
@@ -44,7 +77,8 @@ export function realAdsPayment(event, paymentLinkId, standardPaymentLinkId, card
      !Number.isSafeInteger(session.amount_total) || session.amount_total < expectedPrice) return null;
  const email = realAdsEmail(session.customer_details?.email || session.customer_email);
  if (!email || !/^cs_\w+$/.test(session.id || '')) return null;
- return {id: session.id, email, value: session.amount_total / 100, time: event.created};
+ const utm = expectedPrice === realAdsStandardPrice ? realAdsBookingUtm(session.client_reference_id) : "";
+ return {id: session.id, email, value: session.amount_total / 100, time: event.created, ...(utm && {utm})};
 }
 
 export function realAdsConversion(name, id, time, email, customData) {

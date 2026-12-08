@@ -57,13 +57,14 @@ export async function syncRealAdsContact(email,{paid=false,apiKey=process.env.BR
  await request('/contacts',{...options,method:'POST',body:{email,listIds:payload.listIds,updateEnabled:true}});
 }
 
-export async function sendRealAdsBooking(email,id,{apiKey=process.env.BREVO_API_KEY,fetchImpl=fetch}={}){
+export async function sendRealAdsBooking(email,id,{utm,apiKey=process.env.BREVO_API_KEY,fetchImpl=fetch}={}){
  const sender=process.env.REALADS_BOOKING_SENDER,calendar=URL.parse(process.env.REALADS_PAID_CALENDAR_URL||'');
  if(!apiKey||!sender||calendar?.protocol!=='https:'||calendar.hostname!=='cal.com')throw Error('Real Ads booking email is not configured');
+ for (const [key,value] of new URLSearchParams(utm)) calendar.searchParams.set(key,value);
  await request('/smtp/email',{apiKey,fetchImpl,method:'POST',headers:{idempotencyKey:id},body:{
   sender:{email:sender,name:'Cesar at Local Service Insider'},
   to:[{email}],
   subject:'Your payment is confirmed. Pick a time.',
-  textContent:`Thanks for booking your ad account session. Your payment came through.\n\nPick a time here: ${calendar.href}\n\n— Cesar`
+  textContent:`Your payment came through. The next step is to choose a time for your campaign build.\n\nPick a time here: ${calendar.href}\n\n— Cesar`
  }});
 }
