@@ -25,8 +25,10 @@ h2{font-size:clamp(28px,4vw,40px);font-weight:800}
 .phone{border-radius:28px;border:7px solid #111;overflow:hidden;background:#111;box-shadow:0 18px 40px -18px rgba(0,0,0,.45)}.phone img{display:block;width:100%;height:auto}
 .num{font-family:Archivo,sans-serif;font-weight:800;white-space:nowrap}
 .brand{display:flex;justify-content:space-between;gap:12px;padding:16px max(5vw,16px);border-bottom:1px solid var(--line);font-size:14px;font-weight:600}.brand span{color:var(--mute);font-weight:500}
-.newsletter{margin:14px 0 0;color:var(--mute);font-size:14px}
-.newsletter summary{width:fit-content;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.newsletter{margin:18px 0 0;padding:8px 16px;background:var(--card);border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:10px;color:var(--mute);font-size:14px}
+.newsletter summary{padding:10px 0;cursor:pointer;color:var(--ink);font-weight:600}
+.newsletter summary::marker{color:var(--acc)}
+.newsletter summary:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 .newsletter p{margin:8px 0}
 .newsletter form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .newsletter input,.newsletter button{padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:inherit}
@@ -133,7 +135,7 @@ h2{font-size:clamp(28px,4vw,40px);font-weight:800}
   </div>
   <!-- REALADS_NEWSLETTER_START -->
     <details class="newsletter">
-      <summary>First time here?</summary>
+      <summary>First time here? Save $7 with the newsletter</summary>
       <p>Save $7 on your starter campaign build, enough for an energy drink, and get tips on turning Facebook ads into profitable jobs.</p>
       <form id="realads-newsletter">
         <input type="email" name="email" aria-label="Email address" placeholder="Your email" autocomplete="email" maxlength="254" required>
