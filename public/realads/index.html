@@ -30,6 +30,12 @@ h2{font-size:clamp(28px,4vw,40px);font-weight:800}
 .phone{border-radius:28px;border:7px solid #111;overflow:hidden;background:#111;box-shadow:0 18px 40px -18px rgba(0,0,0,.45)}.phone img{display:block;width:100%;height:auto}
 .num{font-family:Archivo,sans-serif;font-weight:800;white-space:nowrap}
 .brand{display:flex;justify-content:space-between;gap:12px;padding:16px max(5vw,16px);border-bottom:1px solid var(--line);font-size:14px;font-weight:600}.brand span{color:var(--mute);font-weight:500}
+.newsletter{margin:14px 0 0;color:var(--mute);font-size:14px}
+.newsletter summary{width:fit-content;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.newsletter p{margin:8px 0}
+.newsletter form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.newsletter input,.newsletter button{padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:inherit}
+.newsletter button{cursor:pointer;font-weight:600}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -59,6 +65,18 @@ h2{font-size:clamp(28px,4vw,40px);font-weight:800}
     <p class="lede">This is the $297 ad account session from my email. We build your Facebook and Instagram ads together on a screen share, inside an account you own, and you hang up with a campaign running. You pay once, with no retainer and no cut of your jobs.</p>
     <a class="btn" href="#book">Pick a time</a>
     <p class="who">The calendar is at the bottom of this page.</p>
+    <!-- REALADS_NEWSLETTER_START -->
+    <details class="newsletter">
+      <summary>First time here?</summary>
+      <p>Save $7 on your session, enough for an energy drink, and get tips on turning Facebook ads into profitable jobs.</p>
+      <form id="realads-newsletter">
+        <input type="email" name="email" aria-label="Email address" placeholder="Your email" autocomplete="email" maxlength="254" required>
+        <button type="submit">Email me the $7 offer</button>
+      </form>
+      <p>You’ll get emails from Local Service Insider. Unsubscribe anytime.</p>
+      <p id="realads-newsletter-status" role="status"></p>
+    </details>
+    <!-- REALADS_NEWSLETTER_END -->
   </div>
   <div class="est" aria-label="What you're signing up for">
     <h3>What you're signing up for</h3>
@@ -206,5 +224,33 @@ Cal.ns.session("ui",{hideEventTypeDetails:false,layout:"month_view",cssVarsPerTh
 Cal.ns.session("on",{action:"bookingSuccessful",callback:function(){try{fbq('track','Schedule')}catch(e){}}});
 for(const b of document.querySelectorAll('a.book'))b.addEventListener('click',function(){try{fbq('trackCustom','BookCallClick',{page:'realads'})}catch(e){}});
 }</script>
+<script>
+const newsletter = document.getElementById('realads-newsletter');
+newsletter?.addEventListener('submit', async event => {
+  event.preventDefault();
+  const status = document.getElementById('realads-newsletter-status');
+  const button = newsletter.querySelector('button');
+  button.disabled = true;
+  status.textContent = 'Submitting…';
+  try {
+    const response = await fetch('/api/realads/newsletter', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({email: newsletter.elements.email.value})
+    });
+    if (!response.ok) throw new Error('Signup failed');
+    const result = await response.json();
+    if (result.eventId && typeof fbq === 'function') {
+      fbq('trackSingle', '3101428330208007', 'Lead', {content_name: 'Real Ads newsletter'}, {eventID: result.eventId});
+    }
+    newsletter.reset();
+    status.textContent = 'You’re on the list. Check your inbox for the offer.';
+  } catch {
+    status.textContent = 'We couldn’t save that signup. Please try again.';
+  } finally {
+    button.disabled = false;
+  }
+});
+</script>
 </body>
 </html>

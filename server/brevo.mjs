@@ -17,8 +17,8 @@ export function brevoPayload(contact,{leadListId,completeListId}={}){
 }
 
 const attributeCache=new Map();
-async function request(path,{apiKey,fetchImpl,method='GET',body,allowNotFound=false}){
- const response=await fetchImpl('https://api.brevo.com/v3'+path,{method,headers:{'api-key':apiKey,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(15000)});
+async function request(path,{apiKey,fetchImpl,method='GET',body,allowNotFound=false,headers={}}){
+ const response=await fetchImpl('https://api.brevo.com/v3'+path,{method,headers:{'api-key':apiKey,'Content-Type':'application/json',...headers},...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(15000)});
  if(!response.ok&&!(allowNotFound&&response.status===404))throw Error('Brevo returned HTTP '+response.status);
  return response;
 }
@@ -43,4 +43,27 @@ export async function syncBrevoContact(contact,{apiKey=process.env.BREVO_API_KEY
  if(existing.status!==404){await update();return;}
  try{await request('/contacts',{...options,method:'POST',body:{...payload,updateEnabled:false}});}
  catch(error){const concurrent=await request(path,{...options,allowNotFound:true});if(concurrent.status===404)throw error;await update();}
+}
+
+export async function syncRealAdsContact(email,{paid=false,apiKey=process.env.BREVO_API_KEY,fetchImpl=fetch}={}){
+ const leadList=listId(process.env.REALADS_BREVO_LIST_ID),paidList=listId(process.env.REALADS_BREVO_PAID_LIST_ID);
+ if(!apiKey||leadList===paidList)throw Error('Real Ads Brevo lists are not configured');
+ const options={apiKey,fetchImpl};
+ const path='/contacts/'+encodeURIComponent(email);
+ const existing=await request(path,{...options,allowNotFound:true});
+ if(!paid&&existing.status!==404&&(await existing.json()).listIds?.includes(paidList))return;
+ const payload=paid?{listIds:[paidList],unlinkListIds:[leadList]}:{listIds:[leadList]};
+ if(existing.status!==404){await request(path,{...options,method:'PUT',body:payload});return;}
+ await request('/contacts',{...options,method:'POST',body:{email,listIds:payload.listIds,updateEnabled:true}});
+}
+
+export async function sendRealAdsBooking(email,id,{apiKey=process.env.BREVO_API_KEY,fetchImpl=fetch}={}){
+ const sender=process.env.REALADS_BOOKING_SENDER,calendar=URL.parse(process.env.REALADS_PAID_CALENDAR_URL||'');
+ if(!apiKey||!sender||calendar?.protocol!=='https:'||calendar.hostname!=='cal.com')throw Error('Real Ads booking email is not configured');
+ await request('/smtp/email',{apiKey,fetchImpl,method:'POST',headers:{idempotencyKey:id},body:{
+  sender:{email:sender,name:'Cesar at Local Service Insider'},
+  to:[{email}],
+  subject:'Your payment is confirmed. Pick a time.',
+  textContent:`Thanks for booking your ad account session. Your payment came through.\n\nPick a time here: ${calendar.href}\n\n— Cesar`
+ }});
 }

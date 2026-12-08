@@ -1,7 +1,7 @@
 import {isArchived} from './funnel-archive.mjs';
 import {createHash,randomUUID} from 'node:crypto';
 import {query} from './db.mjs';
-import {syncBrevoContact} from './brevo.mjs';
+import {sendRealAdsBooking,syncBrevoContact,syncRealAdsContact} from './brevo.mjs';
 import {sendTelegramLead} from './telegram.mjs';
 export const hash=v=>createHash('sha256').update(v.trim().toLowerCase()).digest('hex');
 export async function enqueue(kind,payload,id=randomUUID()){await query('INSERT INTO outbox(id,kind,payload,status,created_at) VALUES($1,$2,$3,$4,$5) ON CONFLICT(id) DO NOTHING',[id,kind,JSON.stringify(payload),'pending',new Date().toISOString()]);return id;}
@@ -23,6 +23,11 @@ export async function deliver(job){const p=JSON.parse(job.payload);
   if(!process.env.BREVO_API_KEY)throw new Error('Brevo is not configured');
   const r=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':process.env.BREVO_API_KEY,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({templateId:p.templateId,to:[{email:p.email,name:p.name}],params:p.params,...(p.sender?{sender:p.sender}:{}),tags:['starlit']}),signal:AbortSignal.timeout(15000)});
   if(!r.ok)throw new Error('Brevo send HTTP '+r.status+' '+(await r.text()).slice(0,300));
+ }else if(job.kind==='realads-newsletter'){
+  await syncRealAdsContact(p.email);
+ }else if(job.kind==='realads-paid'){
+  await syncRealAdsContact(p.email,{paid:true});
+  await sendRealAdsBooking(p.email,job.id);
  }else if(job.kind==='telegram'){
   let lead=p;
   if(p.intakeId){
