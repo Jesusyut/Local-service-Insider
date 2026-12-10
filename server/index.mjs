@@ -109,11 +109,9 @@ const server=http.createServer(async(req,res)=>{try{
  if(path==='/tire-inventory-sample.csv'&&req.method==='GET'){const csv=await readFile(new URL('../public/tire-inventory-sample.csv',import.meta.url));res.writeHead(200,{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="tire-inventory-sample.csv"','Cache-Control':'no-cache'});return res.end(csv);}
  if(path==='/realads' || path==='/realads/'){
   const template = await readFile(new URL('../public/realads/index.html',import.meta.url),'utf8');
-  const signup = realAdsNewsletterReady() ? template : template.replace(/<!-- REALADS_NEWSLETTER_START -->[\s\S]*?<!-- REALADS_NEWSLETTER_END -->/,'');
-  const utm = realAdsUtm(url.searchParams).toString();
-  const checkout = "/realads/checkout" + (utm ? "?" + utm.replaceAll("&","&amp;") : "");
-  const page = signup.replaceAll("<!-- REALADS_STANDARD_CHECKOUT -->",realAdsHasStandardCheckout ?
-   '<a class="btn" href="' + checkout + '">Claim my area for $297</a>' : "");
+  const calendar = new URL("https://cal.com/moramarkets/strategy-session");
+  for (const [key,value] of realAdsUtm(url.searchParams)) calendar.searchParams.set(key,value);
+  const page = template.replace("<!-- REALADS_BOOKING_URL -->",calendar.href.replaceAll("&","&amp;"));
   res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline' https://app.cal.com https://connect.facebook.net; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://www.facebook.com; frame-src https://cal.com https://app.cal.com; connect-src 'self' https://www.facebook.com https://cal.com https://app.cal.com; base-uri 'none'; form-action 'none'");
   const html=dataMoonPage(req,res,page);
   res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});
