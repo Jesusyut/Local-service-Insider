@@ -66,10 +66,10 @@ export function verifyRealAdsStripe(raw, header, secret, now = Date.now()) {
   timingSafeEqual(expected, Buffer.from(field.slice(3), 'hex')));
 }
 
-export function realAdsPayment(event, paymentLinkId, standardPaymentLinkId, cardPaymentLinkId) {
+export function realAdsPayment(event, paymentLinkId, standardPaymentLinkId, cardPaymentLinkId, starterLinkId) {
  if (!['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(event?.type)) return null;
  const session = event.data?.object;
- const expectedPrice = session?.payment_link && session.payment_link === cardPaymentLinkId ? 49700 :
+ const expectedPrice = session?.payment_link && [cardPaymentLinkId, starterLinkId].includes(session.payment_link) ? 49700 :
   session?.payment_link && session.payment_link === standardPaymentLinkId ? realAdsStandardPrice :
   session?.payment_link && session.payment_link === paymentLinkId ? realAdsPrice : null;
  if (!expectedPrice || session.payment_status !== 'paid' ||
@@ -77,8 +77,9 @@ export function realAdsPayment(event, paymentLinkId, standardPaymentLinkId, card
      !Number.isSafeInteger(session.amount_total) || session.amount_total < expectedPrice) return null;
  const email = realAdsEmail(session.customer_details?.email || session.customer_email);
  if (!email || !/^cs_\w+$/.test(session.id || '')) return null;
- const utm = expectedPrice === realAdsStandardPrice ? realAdsBookingUtm(session.client_reference_id) : "";
- return {id: session.id, email, value: session.amount_total / 100, time: event.created, ...(utm && {utm})};
+ const starter = session.payment_link === starterLinkId;
+ const utm = starter || expectedPrice === realAdsStandardPrice ? realAdsBookingUtm(session.client_reference_id) : "";
+ return {id: session.id, email, value: session.amount_total / 100, time: event.created, ...(utm && {utm}), ...(starter && {starter})};
 }
 
 export function realAdsConversion(name, id, time, email, customData) {

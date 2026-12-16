@@ -57,9 +57,9 @@ export async function syncRealAdsContact(email,{paid=false,apiKey=process.env.BR
  await request('/contacts',{...options,method:'POST',body:{email,listIds:payload.listIds,updateEnabled:true}});
 }
 
-export async function sendRealAdsBooking(email,id,{utm,apiKey=process.env.BREVO_API_KEY,fetchImpl=fetch}={}){
- const sender=process.env.REALADS_BOOKING_SENDER,calendar=URL.parse(process.env.REALADS_PAID_CALENDAR_URL||'');
- if(!apiKey||!sender||calendar?.protocol!=='https:'||calendar.hostname!=='cal.com')throw Error('Real Ads booking email is not configured');
+export async function sendRealAdsBooking(email,id,{utm,starter,apiKey=process.env.BREVO_API_KEY,fetchImpl=fetch}={}){
+ const sender=process.env.REALADS_BOOKING_SENDER,calendar=URL.parse((starter ? process.env.REALADS_STARTER_CALENDAR_URL : process.env.REALADS_PAID_CALENDAR_URL)||'');
+ if(!apiKey||!sender||calendar?.protocol!=='https:'||!(starter ? ['calendly.com','cal.com'].includes(calendar.hostname) : calendar.hostname==='cal.com'))throw Error('Real Ads booking email is not configured');
  for (const [key,value] of new URLSearchParams(utm)) calendar.searchParams.set(key,value);
  await request('/smtp/email',{apiKey,fetchImpl,method:'POST',headers:{idempotencyKey:id},body:{
   sender:{email:sender,name:'Cesar at Local Service Insider'},

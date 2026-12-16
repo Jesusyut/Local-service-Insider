@@ -36,6 +36,8 @@ test('all three Stripe links record a purchase only after the configured amount 
  assert.equal(parse(),null);
  session.amount_subtotal=session.amount_total=49700;
  assert.equal(parse().value,497);
+ session.payment_link="plink_starter";
+ assert.equal(realAdsPayment(event,"plink_newsletter","plink_standard","plink_card","plink_starter").value,497);
 });
 
 test('webhook signatures are checked against the raw body and Stripe timestamps expire', () => {
@@ -49,7 +51,7 @@ test('webhook signatures are checked against the raw body and Stripe timestamps 
  assert.equal(verifyRealAdsCal(Buffer.concat([raw,Buffer.from(' ')]),cal,secret),false);
 });
 
-test('booking page uses the Cal webhook as the sole Schedule source', () => {
+test('starter offer omits direct booking and keeps Cal webhook tracking', () => {
  const booking={uid:'fixture-booking-1',status:'ACCEPTED',type:'strategy-session',attendees:[{email:'owner@example.com'}]};
  const event={triggerEvent:'BOOKING_CREATED',createdAt:'2026-12-08T00:00:00Z',payload:booking};
  const server=realAdsBooking(event,'8177052');
@@ -58,7 +60,7 @@ test('booking page uses the Cal webhook as the sole Schedule source', () => {
  assert.equal(realAdsBooking({...event,triggerEvent:'BOOKING_RESCHEDULED'},'8177052'),null);
  const html=readFileSync(new URL('../public/realads/index.html',import.meta.url),'utf8');
  assert.doesNotMatch(html,/bookingSuccessfulV2|cal-inline/);
- assert.match(html,/href="<!-- REALADS_BOOKING_URL -->"/);
+ assert.equal([...html.matchAll(/REALADS_STARTER_CHECKOUT/g)].length,2);
  assert.doesNotMatch(html,/REALADS_STANDARD_CHECKOUT|\/realads\/checkout|\$297|\$2,997/);
  assert.deepEqual(realAdsBooking(event,'8177052'),server);
  assert.equal(server.event_id,'cal-fixture-booking-1');

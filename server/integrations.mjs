@@ -28,7 +28,7 @@ export async function deliver(job){const p=JSON.parse(job.payload);
   await syncRealAdsContact(p.email);
  }else if(job.kind==='realads-paid'){
   await syncRealAdsContact(p.email,{paid:true});
-  await sendRealAdsBooking(p.email,job.id,{utm:p.utm});
+  await sendRealAdsBooking(p.email,job.id,{utm:p.utm,starter:p.starter});
  }else if(job.kind==='realads-meta'){
   const token=process.env.REALADS_META_ACCESS_TOKEN;
   if(!token)throw new Error('Real Ads Meta token is not configured');
