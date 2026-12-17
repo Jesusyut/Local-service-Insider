@@ -110,6 +110,16 @@ const server=http.createServer(async(req,res)=>{try{
  if(process.env.MAINTENANCE_MODE==='true'){res.setHeader('Retry-After','120');return json(res,{error:'We are updating the price checker. Please try again shortly.'},503);}
  if(path==='/api/p-street-inventory'&&req.method==='GET'){rate(req,'tire-inventory',60);try{return json(res,await loadTireInventory(url.searchParams.get('sheet')||process.env.PSTREET_INVENTORY_CSV_URL||''));}catch{return json(res,{error:'Unable to load inventory. Check the published CSV link and required columns.'},400);}}
  if(path==='/tire-inventory-sample.csv'&&req.method==='GET'){const csv=await readFile(new URL('../public/tire-inventory-sample.csv',import.meta.url));res.writeHead(200,{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="tire-inventory-sample.csv"','Cache-Control':'no-cache'});return res.end(csv);}
+ if((path==="/preview/chocos"||path==="/preview/chocos/")&&["GET","HEAD"].includes(req.method)){
+  const page=await readFile(new URL("../public/chocos-preview.html",import.meta.url));
+  res.writeHead(200,{
+   "Content-Type":"text/html; charset=utf-8",
+   "X-Robots-Tag":"noindex, nofollow",
+   "Cache-Control":"no-cache",
+   "Content-Security-Policy":"default-src 'none'; style-src 'unsafe-inline'; frame-src https://www.facebook.com; base-uri 'none'; form-action 'none'"
+  });
+  return res.end(req.method==="HEAD"?undefined:page);
+ }
  if(path==='/realads' || path==='/realads/'){
   const template = await readFile(new URL('../public/realads/index.html',import.meta.url),'utf8');
   const utm = realAdsUtm(url.searchParams).toString().replaceAll("&","&amp;");
