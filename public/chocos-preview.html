@@ -38,10 +38,12 @@
     input,textarea{padding:10px;border:1px solid #82989e;border-radius:6px;font:inherit;width:100%}
     .draft{margin:0;padding:5px 16px;background:#e1eee6;text-align:center;font-size:14px}
   </style>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','3101428330208007');fbq('track','PageView');</script>
+  <script src="/preview/chocos-lead.js" defer></script>
 </head>
 <body>
   <p class="draft">Draft preview</p>
-  <header><div class="bar"><strong>Choco’s Environmental Services, Inc.</strong><div class="actions"><a href="tel:7726260226">(772) 626-0226</a><a class="button" href="#contact">Request an estimate</a></div></div></header>
+  <header><div class="bar"><strong>Choco’s Environmental Services, Inc.</strong><div class="actions"><a href="#advertise">Advertising inquiry</a><a href="tel:7726260226">(772) 626-0226</a><a class="button" href="#contact">Request an estimate</a></div></div></header>
   <main>
     <section class="hero"><figure class="hero-video"><iframe src="https://www.facebook.com/plugins/video.php?height=314&amp;href=https%3A%2F%2Fwww.facebook.com%2Freel%2F1428333792394586%2F&amp;show_text=false&amp;width=560&amp;t=0" width="560" height="314"
     title="Choco’s Environmental Services, Inc. Facebook Reel" loading="eager"
@@ -54,6 +56,21 @@
     <section class="band"><h2>How it works</h2><div class="grid"><article><h3>Tell us what needs cleaning</h3><p>Call or email with the service you need and your location.</p></article><article><h3>Get an estimate</h3><p>We’ll go over the job and discuss scheduling with you.</p></article></div></section>
     <section class="band" id="contact"><div class="contact"><h2>Request an estimate</h2><div class="actions"><a class="button" href="tel:7726260226">Call (772) 626-0226</a>
        <a href="mailto:chocos1026@gmail.com">Email Choco’s Environmental Services, Inc.</a></div></div></section>
+    <section class="band" id="advertise"><div class="contact">
+      <p class="market">Local Service Insider</p>
+      <h2>Want a page like this for your business?</h2>
+      <p>We build local ad campaigns and landing pages that track which ads turn into calls and inquiries. Tell us what you sell and where you work.</p>
+      <form id="advertising-inquiry">
+        <label>Your name<input name="name" autocomplete="name" required maxlength="100"></label>
+        <label>Business name<input name="business" autocomplete="organization" required maxlength="120"></label>
+        <label>Work email<input type="email" name="email" autocomplete="email" required maxlength="254"></label>
+        <label>Service and area<textarea name="goal" rows="3" required maxlength="600" placeholder="What do you sell, and where do you want more customers?"></textarea></label>
+        <div hidden aria-hidden="true"><label>Leave blank<input name="website" tabindex="-1" autocomplete="off"></label></div>
+        <p>Local Service Insider will use these details to respond to your advertising inquiry. <a href="/privacy">Privacy policy</a></p>
+        <button class="button" type="submit">Ask about advertising</button>
+        <p role="status" id="advertising-status"></p>
+      </form>
+    </div></section>
   </main>
   <footer><div class="bar"><strong>Choco’s Environmental Services, Inc.</strong><a href="tel:7726260226">(772) 626-0226</a></div></footer>
 </body>

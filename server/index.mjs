@@ -116,9 +116,40 @@ const server=http.createServer(async(req,res)=>{try{
    "Content-Type":"text/html; charset=utf-8",
    "X-Robots-Tag":"noindex, nofollow",
    "Cache-Control":"no-cache",
-   "Content-Security-Policy":"default-src 'none'; style-src 'unsafe-inline'; frame-src https://www.facebook.com; base-uri 'none'; form-action 'none'"
+   "Content-Security-Policy":"default-src 'none'; script-src 'self' 'unsafe-inline' https://connect.facebook.net; style-src 'unsafe-inline'; frame-src https://www.facebook.com; img-src https://www.facebook.com; connect-src 'self' https://www.facebook.com; base-uri 'none'; form-action 'none'"
   });
   return res.end(req.method==="HEAD"?undefined:page);
+ }
+ if(path==="/preview/chocos-lead.js"&&["GET","HEAD"].includes(req.method)){
+  const script=await readFile(new URL("../public/chocos-lead.js",import.meta.url));
+  res.writeHead(200,{"Content-Type":"text/javascript; charset=utf-8","Cache-Control":"no-cache"});
+  return res.end(req.method==="HEAD"?undefined:script);
+ }
+ if(path==="/api/advertising-inquiry"&&req.method==="POST"){
+  rate(req,"advertising-inquiry",10);
+  if(req.headers.origin&&![siteOrigin(),"https://localserviceinsider.com"].includes(req.headers.origin))fail("Open the inquiry form on Local Service Insider.",403);
+  const payload=await body(req);
+  const name=text(payload?.name,100),business=text(payload?.business,120),goal=text(payload?.goal,600);
+  const email=realAdsEmail(payload?.email), eventId=payload?.eventId;
+  if(payload?.website||!name||!business||!goal||!email||typeof eventId!=="string"||!/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(eventId))fail("Enter your name, business, email and service area.");
+  const to=process.env.ADMIN_EMAIL||process.env.REALADS_BOOKING_SENDER;
+  if(!to)fail("The inquiry form is temporarily unavailable.",503);
+  const emailJob={to,subject:"New advertising inquiry",text:[name,business,email,goal,"Source: Choco’s landing page preview"].join("\n")};
+  const conversion=realAdsConversion("Lead",eventId,undefined,email,{content_name:"Advertising inquiry"});
+  const userAgent=text(req.headers["user-agent"],500);
+  if(userAgent){
+   conversion.action_source="website";
+   conversion.event_source_url="https://localserviceinsider.com/preview/chocos";
+   conversion.user_data.client_user_agent=userAgent;
+  }
+  await transaction(async q=>{
+   for(const [kind,job] of [["lead-email",emailJob],["realads-meta",conversion]]){
+    await q("INSERT INTO outbox(id,kind,payload,status,created_at) VALUES($1,$2,$3,$4,$5) ON CONFLICT(id) DO NOTHING",
+     ["advertising-"+kind+"-"+eventId,kind,JSON.stringify(job),"pending",now()]);
+   }
+  });
+  void drain().catch(()=>{});
+  return json(res,{ok:true,eventId});
  }
  if(path==='/realads' || path==='/realads/'){
   const template = await readFile(new URL('../public/realads/index.html',import.meta.url),'utf8');
