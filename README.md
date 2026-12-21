@@ -1,12 +1,14 @@
-# Local Service Insider — two-page funnel
+# Local Service Insider — lead saver funnel
 
 Static HTML, CSS, and vanilla JavaScript. No build step.
 
 ## Funnel
 
-- `index.html` — seven-minute editorial guide and ad destination.
+- `index.html` — interactive Lead Saver Page walkthrough and ad destination.
 - `offer.html` — free mockup and custom order-size conversion page.
 - `pricing/index.html` — private, unlinked campaign-options page.
+
+The homepage includes the Meta Pixel, editable demo business details via URL parameters (`biz`, `head`, `text`, `cta`, `site`), image drop-in support, and an exit-intent/timed popup offering `$100 off the first month of setup`. Popup submissions use the same Zapier Catch Hook as the offer page.
 
 ## Edit before launch
 
