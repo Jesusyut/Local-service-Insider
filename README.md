@@ -1,5 +1,9 @@
 # Phoenix Car Care — photo-card quiz
 
+## Live homepage
+
+The root route now serves the interactive Lead Saver Page lander from `index.html`, with the Meta Pixel, editable demo details, exit-intent/timed lead popup, and a `$100 off the first month of setup` offer. Its assets are `css/lead-saver.css` and `js/lead-saver.js`; the existing `/turf/` and application routes remain available.
+
 ## Current new-request flow
 
 New requests on `/price-check` start with a service photo card, then capture first name, email and phone before asking for year, make, model and a desired completion date. There are no package, vehicle-type or quote-entry screens in this flow. The final estimate aggregates the service's seeded package/body-type ranges and is explicitly labeled broad; it does not assume a vehicle class. Smog remains the fixed state-station OBD fee and requires a 1996+ vehicle. The desired date is not a booking.
