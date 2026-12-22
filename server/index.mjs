@@ -83,9 +83,10 @@ async function emailStatus(id){if(!process.env.RESEND_API_KEY||!process.env.EMAI
 async function resume(id){const c=await checkRecord(id);if(!c.subscriber_id||Date.now()-Date.parse(c.created_at)>30*86400000)fail('This report link has expired. Start a new check.',404);const s=(await query('SELECT * FROM subscribers WHERE id=$1',[c.subscriber_id])).rows[0],p=JSON.parse(c.payload),shops=await matchingShops(p,s.zip);return {...JSON.parse(c.report),vehicle:p,firstName:s.first_name,email:s.email,zip:s.zip,drivers:await priceDrivers(p.option),emailStatus:await emailStatus(id),shops:dealCards(shops),quoteRequestsAvailable:shops.length>0,partners:[]};}
 const cache=new Map();
 async function vehicleData(url){const hit=cache.get(url);if(hit&&hit.until>Date.now())return hit.data;const r=await fetch('https://vpic.nhtsa.dot.gov/api/vehicles/'+url,{signal:AbortSignal.timeout(12000)});if(!r.ok)fail('Vehicle lookup is temporarily unavailable. You can type your vehicle below.',502);const data=(await r.json()).Results;cache.set(url,{data,until:Date.now()+86400000});return data;}
-await init();
-await publicCatalog();
-const yardApp=process.env.DATABASE_URL?await startYard({secret}):null;
+let databaseReady=true;
+try{await init();await publicCatalog();}catch(error){databaseReady=false;console.error('Database unavailable:',error.code||error.message);}
+let yardApp=null;
+if(databaseReady&&process.env.DATABASE_URL){try{yardApp=await startYard({secret});}catch(error){console.error('Yard services unavailable:',error.code||error.message);}}
 const server=http.createServer(async(req,res)=>{try{
  res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');res.setHeader('X-Frame-Options','DENY');
  res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://connect.facebook.net; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://www.facebook.com; frame-src https://challenges.cloudflare.com; connect-src 'self' https://www.facebook.com https://challenges.cloudflare.com https://hooks.zapier.com; base-uri 'self'; form-action 'self'");
@@ -106,7 +107,7 @@ const server=http.createServer(async(req,res)=>{try{
   const file=staticFiles[path]||safeAsset;if(file){const raw=await readFile(new URL('../'+file,import.meta.url));const data=file.endsWith('.html')?dataMoonPage(req,res,raw):raw;res.writeHead(200,{'Content-Type':file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html; charset=utf-8','Cache-Control':'no-cache'});return res.end(req.method==='HEAD'?undefined:data);}
   if(path==='/sitemap.xml'){res.writeHead(200,{'Content-Type':'application/xml'});return res.end('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+siteOrigin()+'/</loc></url></urlset>');}
  }
- if(path==='/healthz'){await query('SELECT 1');return json(res,{ok:true});}
+ if(path==='/healthz'){if(databaseReady)await query('SELECT 1');return json(res,{ok:true,database:databaseReady});}
  if(process.env.MAINTENANCE_MODE==='true'){res.setHeader('Retry-After','120');return json(res,{error:'We are updating the price checker. Please try again shortly.'},503);}
  if(path==='/api/p-street-inventory'&&req.method==='GET'){rate(req,'tire-inventory',60);try{return json(res,await loadTireInventory(url.searchParams.get('sheet')||process.env.PSTREET_INVENTORY_CSV_URL||''));}catch{return json(res,{error:'Unable to load inventory. Check the published CSV link and required columns.'},400);}}
  if(path==='/tire-inventory-sample.csv'&&req.method==='GET'){const csv=await readFile(new URL('../public/tire-inventory-sample.csv',import.meta.url));res.writeHead(200,{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="tire-inventory-sample.csv"','Cache-Control':'no-cache'});return res.end(csv);}
